@@ -3,1122 +3,620 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxLearn Fruits 3D — Multiplayer All 3 Seas</title>
+  <title>BloxLearn Fruits 3D — Big Islands Edition</title>
   <style>
-    * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1628; color: #fff; }
-    #game-canvas { display: block; width: 100%; height: 100%; }
-
-    #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
-    .hud-panel { pointer-events: auto; background: rgba(10, 17, 32, 0.86); border: 2px solid rgba(255,255,255,0.18); border-radius: 12px; backdrop-filter: blur(6px); }
-
-    #location-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 18px; font-weight: 800; font-size: 14px; color: #facc15; text-align: center; }
-
-    #stats-box { position: absolute; bottom: 18px; left: 18px; width: 295px; padding: 12px 14px; }
-    .stat-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; font-size: 14px; }
-    .cash-text { color: #4ade80; font-size: 18px; text-shadow: 0 0 8px rgba(74,222,128,0.4); }
-    .lvl-badge { background: linear-gradient(135deg, #f59e0b, #ef4444); padding: 3px 10px; border-radius: 20px; font-size: 13px; }
-    .bar-bg { width: 100%; height: 14px; background: rgba(255,255,255,0.12); border-radius: 8px; overflow: hidden; margin-bottom: 7px; position: relative; }
-    .bar-fill { height: 100%; transition: width 0.2s; }
-    #hp-fill { background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; }
-    #xp-fill { background: linear-gradient(90deg, #3b82f6, #a855f7); width: 0%; }
-    .bar-label { position: absolute; inset: 0; font-size: 10px; line-height: 14px; text-align: center; font-weight: 700; text-shadow: 0 1px 2px #000; }
-
-    #hotbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px; }
-    .slot { width: 68px; height: 68px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; }
-    .slot.active { border-color: #facc15; background: rgba(250, 204, 21, 0.18); }
-    .slot .key { position: absolute; top: 3px; left: 6px; font-size: 11px; color: #cbd5e1; font-weight: 700; }
-    .slot .icon { font-size: 24px; }
-    .slot .name { font-size: 10px; margin-top: 2px; font-weight: 700; text-align: center; }
-    .cd-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.75); border-radius: 8px; display: none; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
-
-    #top-right { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; width: 300px; }
-    #quest-box, #online-box { padding: 11px 14px; font-size: 13px; }
-    #quest-title { font-weight: 800; color: #facc15; font-size: 14px; margin-bottom: 4px; }
-    #top-buttons { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
-    .btn-sm { pointer-events: auto; border: none; border-radius: 8px; padding: 7px 10px; font-weight: 700; cursor: pointer; color: #fff; background: #2563eb; font-size: 12px; }
-    .btn-sm:hover { filter: brightness(1.15); }
-    .btn-danger { background: #dc2626; }
-    .btn-purple { background: #7c3aed; }
-    .btn-teal { background: #0d9488; }
-
-    #controls-help { position: absolute; top: 16px; left: 16px; padding: 10px 14px; font-size: 12px; line-height: 1.5; color: #cbd5e1; max-width: 280px; }
-    #controls-help b { color: #fff; }
-
-    #interact-prompt { position: absolute; bottom: 115px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.88); border: 2px solid #facc15; padding: 8px 18px; border-radius: 20px; font-weight: 800; display: none; color: #facc15; }
-    #toast-area { position: absolute; top: 75px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
-    .toast { background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(4, 9, 20, 0.84); display: none; align-items: center; justify-content: center; z-index: 50; backdrop-filter: blur(5px); }
-    .modal { background: #111c33; border: 2px solid #334155; border-radius: 16px; padding: 24px; width: 92%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); max-height: 88vh; overflow-y: auto; }
-    .modal h2 { margin: 0 0 10px; color: #facc15; }
-    .modal input, .modal select { width: 100%; padding: 9px 12px; margin: 5px 0 12px; border-radius: 8px; border: 1px solid #475569; background: #0b1324; color: #fff; font-size: 14px; }
-    .btn { border: none; border-radius: 9px; padding: 9px 15px; font-weight: 800; cursor: pointer; font-size: 13px; color: #fff; background: #2563eb; }
-    .btn:hover { filter: brightness(1.12); }
-    .btn-green { background: #16a34a; }
-    .btn-amber { background: #d97706; }
-    .btn-red { background: #dc2626; }
-    .btn-gray { background: #475569; }
-    .btn-teal { background: #0d9488; }
-
-    .quiz-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
-    .badge-math { background: #2563eb; }
-    .badge-ela { background: #9333ea; }
-    .quiz-question { font-size: 17px; font-weight: 700; margin-bottom: 14px; line-height: 1.45; background: rgba(255,255,255,0.06); padding: 14px; border-radius: 10px; }
-    .choices { display: flex; flex-direction: column; gap: 8px; }
-    .choice-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 2px solid #334155; background: #1e293b; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-    .choice-btn:hover { border-color: #60a5fa; background: #27354d; }
-    #explanation-box { display: none; margin-top: 14px; padding: 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.15); border: 2px solid #ef4444; }
-    #explanation-box.success { background: rgba(34, 197, 94, 0.15); border-color: #22c55e; }
-    #explanation-text { font-size: 14px; line-height: 1.5; margin-top: 6px; color: #f1f5f9; }
-
-    .card-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
-    .item-card { background: #192642; border: 1px solid #334155; border-radius: 10px; padding: 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .item-card h4 { margin: 0 0 3px; font-size: 14px; }
-    .item-card p { margin: 0; font-size: 12px; color: #94a3b8; }
+    *{box-sizing:border-box;user-select:none;font-family:'Segoe UI',sans-serif}
+    body,html{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#071324;color:#fff}
+    #game-canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none;display:none}
+    .panel{pointer-events:auto;background:rgba(12,18,34,.88);border:2px solid rgba(255,255,255,.22);border-radius:12px;backdrop-filter:blur(6px)}
+    #loc{position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:7px 20px;font-weight:900;color:#fde047;font-size:15px}
+    #stats{position:absolute;bottom:16px;left:16px;width:290px;padding:12px 14px}
+    .row{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:5px;font-size:14px}
+    .cash{color:#4ade80;font-size:20px}
+    .lvl{background:linear-gradient(135deg,#f59e0b,#ef4444);padding:2px 10px;border-radius:20px;font-size:12px}
+    .bar{width:100%;height:15px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);border-radius:8px;overflow:hidden;margin-bottom:6px;position:relative}
+    .fill{height:100%;transition:width .2s}
+    #hp-f{background:linear-gradient(90deg,#dc2626,#22c55e)}
+    #xp-f{background:linear-gradient(90deg,#2563eb,#c084fc)}
+    .blbl{position:absolute;inset:0;font-size:10px;line-height:14px;text-align:center;font-weight:800}
+    #hotbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
+    .slot{width:68px;height:68px;border-radius:10px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative}
+    .slot.active{border-color:#facc15;background:rgba(250,204,21,.2)}
+    .slot .k{position:absolute;top:2px;left:5px;font-size:10px;color:#cbd5e1;font-weight:800}
+    .slot .ic{font-size:24px}.slot .nm{font-size:10px;font-weight:700;text-align:center}
+    .cd{position:absolute;inset:0;background:rgba(0,0,0,.78);border-radius:8px;display:none;align-items:center;justify-content:center;font-weight:900;color:#facc15}
+    #top-r{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:8px;width:280px}
+    #qbox,#obox{padding:10px 12px;font-size:13px}
+    #btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+    .bs{pointer-events:auto;border:none;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;color:#fff;background:#2563eb;font-size:12px}
+    #help{position:absolute;top:14px;left:14px;padding:9px 12px;font-size:12px;line-height:1.45;color:#cbd5e1;max-width:265px}
+    #prompt{position:absolute;bottom:108px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.9);border:2px solid #facc15;padding:8px 18px;border-radius:20px;font-weight:900;display:none;color:#facc15}
+    #toasts{position:absolute;top:68px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center}
+    .toast{background:rgba(15,23,42,.95);border:2px solid #38bdf8;padding:7px 16px;border-radius:10px;font-weight:800;font-size:13px}
+    #dmg-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+    .dmg{position:absolute;font-weight:900;font-size:20px;color:#fde047;text-shadow:0 2px 4px #000,0 0 8px #ef4444;animation:fup .75s ease-out forwards}
+    @keyframes fup{from{opacity:1;transform:translate(-50%,0) scale(1.15)}to{opacity:0;transform:translate(-50%,-45px) scale(.8)}}
+    .mb{position:fixed;inset:0;background:rgba(4,9,20,.84);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(5px)}
+    .modal{background:#111c33;border:2px solid #334155;border-radius:14px;padding:22px;width:92%;max-width:540px;max-height:88vh;overflow-y:auto}
+    .modal h2{margin:0 0 10px;color:#facc15}
+    .modal input,.modal select{width:100%;padding:9px 11px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#0b1324;color:#fff;font-size:14px}
+    .btn{border:none;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer;font-size:13px;color:#fff;background:#2563eb}
+    .bg{background:#16a34a}.ba{background:#d97706}.br{background:#dc2626}.bgr{background:#475569}.bt{background:#0d9488}
+    .qb{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;margin-bottom:8px}
+    .qq{font-size:17px;font-weight:700;margin-bottom:12px;background:rgba(255,255,255,.06);padding:12px;border-radius:10px}
+    .ch{display:flex;flex-direction:column;gap:8px}
+    .cb{text-align:left;padding:10px 13px;border-radius:9px;border:2px solid #334155;background:#1e293b;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+    .cb:hover{border-color:#60a5fa}
+    #exp-box{display:none;margin-top:12px;padding:12px;border-radius:10px;background:rgba(239,68,68,.15);border:2px solid #ef4444}
+    #exp-box.ok{background:rgba(34,197,94,.15);border-color:#22c55e}
+    .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .card{background:#192642;border:1px solid #334155;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .card h4{margin:0 0 2px;font-size:14px}.card p{margin:0;font-size:12px;color:#94a3b8}
   </style>
 </head>
 <body>
-
 <canvas id="game-canvas"></canvas>
+<div id="dmg-layer"></div>
 
-<!-- LOGIN -->
-<div id="login-modal" class="modal-backdrop" style="display:flex;">
-  <div class="modal" style="max-width:410px;">
+<div id="login-modal" class="mb" style="display:flex">
+  <div class="modal" style="max-width:400px">
     <h2>🏴‍☠️ BloxLearn Fruits 3D</h2>
-    <p style="color:#cbd5e1;font-size:14px;margin-top:0;">
-      Multiplayer <b>1st, 2nd & 3rd Sea</b>—see other players in 3D, fight, trade, and level up with <b>Math & ELA</b>!
-    </p>
-    <label>Pirate Username</label>
-    <input id="login-user" type="text" placeholder="e.g. LuffyMath99" />
-    <label>Password</label>
-    <input id="login-pass" type="password" placeholder="Enter password" />
-    <div id="login-err" style="color:#f87171;font-size:13px;margin-bottom:10px;"></div>
-    <div style="display:flex;gap:10px;">
-      <button class="btn btn-green" style="flex:1;" onclick="authAction('login')">Login</button>
-      <button class="btn" style="flex:1;" onclick="authAction('register')">Create Account</button>
+    <p style="color:#cbd5e1;font-size:14px;margin-top:0">All 3 Seas • Big Islands • Multiplayer • Math & ELA!</p>
+    <label>Pirate Username</label><input id="lu" type="text" placeholder="e.g. LuffyMath99">
+    <label>Password</label><input id="lp" type="password" placeholder="Password">
+    <div id="lerr" style="color:#f87171;font-size:13px;margin-bottom:8px"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn bg" style="flex:1" onclick="auth('login')">Login</button>
+      <button class="btn" style="flex:1" onclick="auth('register')">Create Account</button>
     </div>
   </div>
 </div>
 
-<!-- HUD -->
 <div id="hud">
-  <div id="location-banner" class="hud-panel">🌊 1st Sea • Starter Island</div>
-
-  <div id="controls-help" class="hud-panel">
+  <div id="loc" class="panel">🌊 1st Sea • Starter Island</div>
+  <div id="help" class="panel">
     <b>Controls:</b><br>
-    <b>WASD</b> Move • <b>Right-Drag / Arrows</b> Camera<br>
+    <b>WASD</b> Move • <b>Right-Drag/Arrows</b> Cam<br>
     <b>Space</b> Double Jump • <b>Shift</b> Flash Step<br>
-    <b>B</b> Summon/Exit Pirate Boat<br>
-    <b>Left-Click</b> Punch • <b>Z / X / C</b> Fruit Skills<br>
-    <b>F</b> Talk to NPCs • <b>M</b> Sea & Island Map
+    <b>B</b> Fast Pirate Boat • <b>M</b> Sea Map<br>
+    <b>L-Click</b> Sword • <b>Z/X/C</b> Fruit • <b>F</b> NPC
   </div>
-
-  <div id="top-right">
-    <div id="top-buttons">
-      <button class="btn-sm btn-teal" onclick="openMapModal()">🗺️ Map (M)</button>
-      <button class="btn-sm btn-purple" onclick="openInventoryModal()">🍎 Fruits</button>
-      <button class="btn-sm" onclick="saveAccount(true)">💾 Save</button>
-      <button class="btn-sm btn-danger" onclick="logout()">Logout</button>
+  <div id="top-r">
+    <div id="btns">
+      <button class="bs" style="background:#0d9488" onclick="openMap()">🗺️ Map</button>
+      <button class="bs" style="background:#7c3aed" onclick="openInv()">🍎 Fruits</button>
+      <button class="bs" onclick="saveAcc(1)">💾 Save</button>
+      <button class="bs" style="background:#dc2626" onclick="logout()">Logout</button>
     </div>
-    <div id="quest-box" class="hud-panel">
-      <div id="quest-title">No Active Quest</div>
-      <div id="quest-desc">Talk to any Yellow Quest Master NPC (press <b>F</b>) to earn Cash!</div>
-    </div>
-    <div id="online-box" class="hud-panel">
-      <b style="color:#38bdf8;">👥 Online Pirates: <span id="online-count">1</span></b>
-      <div id="online-names" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Just you so far!</div>
-    </div>
+    <div id="qbox" class="panel"><div id="qt" style="font-weight:800;color:#facc15">No Active Quest</div><div id="qd">Talk to a Quest Master (F) for Cash!</div></div>
+    <div id="obox" class="panel"><b style="color:#38bdf8">👥 Online: <span id="oc">1</span></b><div id="on" style="font-size:12px;color:#cbd5e1;margin-top:3px">You</div></div>
   </div>
-
-  <div id="toast-area"></div>
-  <div id="interact-prompt">Press [F] to Interact</div>
-
-  <div id="stats-box" class="hud-panel">
-    <div class="stat-row">
-      <span id="player-name-hud">Pirate</span>
-      <span class="lvl-badge">Lv. <span id="lvl-hud">1</span></span>
-    </div>
-    <div class="stat-row">
-      <span class="cash-text">$<span id="cash-hud">0</span></span>
-      <span id="fruit-hud" style="font-size:12px;color:#facc15;">No Fruit</span>
-    </div>
-    <div class="bar-bg"><div id="hp-fill" class="bar-fill"></div><div id="hp-label" class="bar-label">HP 100 / 100</div></div>
-    <div class="bar-bg" style="margin-bottom:0;"><div id="xp-fill" class="bar-fill"></div><div id="xp-label" class="bar-label">XP 0 / 100</div></div>
+  <div id="toasts"></div>
+  <div id="prompt">Press [F]</div>
+  <div id="stats" class="panel">
+    <div class="row"><span id="pn">Pirate</span><span class="lvl">Lv. <span id="lv">1</span></span></div>
+    <div class="row"><span class="cash">$<span id="ca">0</span></span><span id="fr" style="font-size:12px;color:#facc15">No Fruit</span></div>
+    <div class="bar"><div id="hp-f" class="fill"></div><div id="hp-l" class="blbl">HP 100/100</div></div>
+    <div class="bar" style="margin:0"><div id="xp-f" class="fill"></div><div id="xp-l" class="blbl">XP 0/100</div></div>
   </div>
-
-  <div id="hotbar" class="hud-panel">
-    <div class="slot active"><span class="key">LMB</span><span class="icon">👊</span><span class="name">Combat</span></div>
-    <div class="slot" onclick="useSkill(0)"><span class="key">Z</span><span class="icon" id="icon-z">🔥</span><span class="name" id="name-z">Skill 1</span><div class="cd-overlay" id="cd-z"></div></div>
-    <div class="slot" onclick="useSkill(1)"><span class="key">X</span><span class="icon" id="icon-x">💥</span><span class="name" id="name-x">Skill 2</span><div class="cd-overlay" id="cd-x"></div></div>
-    <div class="slot" onclick="useSkill(2)"><span class="key">C</span><span class="icon" id="icon-c">☄️</span><span class="name" id="name-c">Ultimate</span><div class="cd-overlay" id="cd-c"></div></div>
+  <div id="hotbar" class="panel">
+    <div class="slot active"><span class="k">LMB</span><span class="ic">⚔️</span><span class="nm">Cutlass</span></div>
+    <div class="slot" onclick="useSkill(0)"><span class="k">Z</span><span class="ic" id="iz">🔥</span><span class="nm" id="nz">Skill 1</span><div class="cd" id="cz"></div></div>
+    <div class="slot" onclick="useSkill(1)"><span class="k">X</span><span class="ic" id="ix">💥</span><span class="nm" id="nx">Skill 2</span><div class="cd" id="cx"></div></div>
+    <div class="slot" onclick="useSkill(2)"><span class="k">C</span><span class="ic" id="ic">☄️</span><span class="nm" id="nc">Ult</span><div class="cd" id="cc"></div></div>
   </div>
 </div>
 
-<!-- MODALS -->
-<div id="quest-modal" class="modal-backdrop"><div class="modal"><h2 id="quest-modal-title">📜 Quest Master</h2><p style="font-size:13px;color:#cbd5e1;margin-top:0;">Finish the quest, then answer a <b>Math or ELA question</b> to get Cash! (Wrong answer = $0 & restart quest).</p><div id="quest-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('quest-modal')">Close</button></div></div></div>
-<div id="shop-modal" class="modal-backdrop"><div class="modal"><h2>🍇 Blox Fruit Dealer & Gacha</h2><div class="item-card" style="border-color:#facc15;background:#231b38;"><div><h4>🎲 Random Fruit Gacha</h4><p>Roll any fruit up to Mythical Kitsune!</p></div><button class="btn btn-amber" onclick="rollGacha()">Roll ($300)</button></div><div id="shop-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('shop-modal')">Close</button></div></div></div>
-<div id="inv-modal" class="modal-backdrop"><div class="modal"><h2>🎒 Your Blox Fruits</h2><div id="inv-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('inv-modal')">Close</button></div></div></div>
-<div id="sea-modal" class="modal-backdrop"><div class="modal"><h2>⚓ Sea Captain — Travel Between Seas</h2><div id="sea-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('sea-modal')">Close</button></div></div></div>
-<div id="map-modal" class="modal-backdrop"><div class="modal"><h2 id="map-title">🗺️ Sea Islands</h2><p style="font-size:13px;color:#cbd5e1;margin-top:0;">Press <b>[B]</b> to summon your Pirate Boat or Fast-Sail if unlocked!</p><div id="map-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('map-modal')">Close</button></div></div></div>
-
-<!-- TRADING MODAL (LIVE PLAYERS + NPC TRADERS) -->
-<div id="trade-modal" class="modal-backdrop">
-  <div class="modal">
-    <h2>🤝 Trading Post (Live Players & NPCs)</h2>
-    <div id="live-trade-box" style="background:#192642;padding:12px;border-radius:10px;border:1px solid #38bdf8;margin-bottom:12px;">
-      <h4 style="margin:0 0 8px;color:#38bdf8;">Send Live Trade to Online Player</h4>
-      <select id="trade-target"></select>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div><label style="font-size:12px;">You Offer Fruit:</label><select id="trade-offer-fruit"></select></div>
-        <div><label style="font-size:12px;">You Offer Cash ($):</label><input id="trade-offer-cash" type="number" value="0" min="0" /></div>
-        <div><label style="font-size:12px;">You Want Fruit:</label><select id="trade-want-fruit"></select></div>
-        <div><label style="font-size:12px;">You Want Cash ($):</label><input id="trade-want-cash" type="number" value="0" min="0" /></div>
-      </div>
-      <button class="btn btn-green" onclick="sendLiveTrade()">Send Live Trade Offer</button>
-    </div>
-    <h4 style="margin:6px 0;">NPC Sea Traders</h4>
-    <div id="trade-list" class="card-list"></div>
-    <div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('trade-modal')">Close</button></div>
-  </div>
-</div>
-
-<!-- INCOMING TRADE MODAL -->
-<div id="incoming-trade-modal" class="modal-backdrop">
-  <div class="modal" style="max-width:420px;">
-    <h2>📩 Incoming Player Trade!</h2>
-    <p id="incoming-trade-text" style="font-size:15px;"></p>
-    <div style="display:flex;gap:10px;justify-content:flex-end;">
-      <button class="btn btn-red" onclick="closeModal('incoming-trade-modal')">Decline</button>
-      <button class="btn btn-green" onclick="acceptIncomingTrade()">Accept Trade</button>
-    </div>
-  </div>
-</div>
-
-<!-- MATH / ELA QUIZ MODAL -->
-<div id="quiz-modal" class="modal-backdrop">
-  <div class="modal">
-    <div id="quiz-context" style="font-size:13px;color:#94a3b8;font-weight:700;margin-bottom:6px;">LEVEL UP</div>
-    <span id="quiz-badge" class="quiz-badge badge-math">MATH</span>
-    <div id="quiz-question" class="quiz-question"></div>
-    <div id="quiz-choices" class="choices"></div>
-    <div id="explanation-box">
-      <strong id="exp-title"></strong>
-      <div id="explanation-text"></div>
-      <div style="margin-top:12px;text-align:right;"><button class="btn" onclick="finishQuizModal()">Continue</button></div>
-    </div>
-  </div>
-</div>
+<div id="quest-modal" class="mb"><div class="modal"><h2 id="qmt">📜 Quest Master</h2><p style="font-size:13px;color:#cbd5e1;margin-top:0">Finish the quest, then pass a Math/ELA question for Cash! Wrong = $0 & restart.</p><div id="qlist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('quest-modal')">Close</button></div></div></div>
+<div id="shop-modal" class="mb"><div class="modal"><h2>🍇 Blox Fruit Dealer</h2><div class="card" style="border-color:#facc15;background:#231b38"><div><h4>🎲 Fruit Gacha</h4><p>Random fruit up to Kitsune!</p></div><button class="btn ba" onclick="rollGacha()">Roll $300</button></div><div id="slist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('shop-modal')">Close</button></div></div></div>
+<div id="inv-modal" class="mb"><div class="modal"><h2>🎒 Blox Fruits</h2><div id="ilist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('inv-modal')">Close</button></div></div></div>
+<div id="sea-modal" class="mb"><div class="modal"><h2>⚓ Sea Captain</h2><div id="sealist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('sea-modal')">Close</button></div></div></div>
+<div id="map-modal" class="mb"><div class="modal"><h2 id="mtitle">🗺️ Islands</h2><div id="mlist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('map-modal')">Close</button></div></div></div>
+<div id="trade-modal" class="mb"><div class="modal"><h2>🤝 Trading Post</h2><div style="background:#192642;padding:11px;border-radius:10px;border:1px solid #38bdf8;margin-bottom:10px"><h4 style="margin:0 0 6px;color:#38bdf8">Trade With Online Player</h4><select id="ttgt"></select><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><small>Offer Fruit:</small><select id="tof"></select></div><div><small>Offer Cash:</small><input id="toc" type="number" value="0" min="0"></div><div><small>Want Fruit:</small><select id="twf"></select></div><div><small>Want Cash:</small><input id="twc" type="number" value="0" min="0"></div></div><button class="btn bg" onclick="sendTrade()">Send Offer</button></div><div id="tlist" class="list"></div><div style="margin-top:12px;text-align:right"><button class="btn bgr" onclick="cm('trade-modal')">Close</button></div></div></div>
+<div id="inc-modal" class="mb"><div class="modal" style="max-width:400px"><h2>📩 Trade Offer</h2><p id="inctxt"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn br" onclick="cm('inc-modal')">Decline</button><button class="btn bg" onclick="accTrade()">Accept</button></div></div></div>
+<div id="quiz-modal" class="mb"><div class="modal"><div id="qctx" style="font-size:12px;color:#94a3b8;font-weight:700"></div><span id="qbg" class="qb"></span><div id="qq" class="qq"></div><div id="qch" class="ch"></div><div id="exp-box"><strong id="expt"></strong><div id="expx" style="font-size:14px;margin-top:6px"></div><div style="margin-top:10px;text-align:right"><button class="btn" onclick="endQuiz()">Continue</button></div></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const SEA2_REQ_LVL = 15;
-const SEA3_REQ_LVL = 30;
-
-const FRUITS = {
-  Smoke:   { name:'Smoke Fruit',   color:0x94a3b8, price:200,  rarity:'Common',    skills:[{name:'Smoke Slam',icon:'💨',cd:2.2,dmg:24,aoe:4,type:'proj'},{name:'White Out',icon:'🌫️',cd:4.5,dmg:36,aoe:7,type:'aoe'},{name:'Smoke Bomber',icon:'💣',cd:8,dmg:60,aoe:9,type:'meteor'}] },
-  Flame:   { name:'Flame Fruit',   color:0xff5500, price:350,  rarity:'Uncommon',  skills:[{name:'Fire Fist',icon:'🔥',cd:2.2,dmg:30,aoe:4,type:'proj'},{name:'Flame Pillar',icon:'🌋',cd:4.5,dmg:44,aoe:7.5,type:'aoe'},{name:'Flame Emperor',icon:'☀️',cd:8.5,dmg:80,aoe:10,type:'meteor'}] },
-  Ice:     { name:'Ice Fruit',     color:0x38bdf8, price:500,  rarity:'Rare',      skills:[{name:'Ice Spear',icon:'❄️',cd:2.0,dmg:35,aoe:4,type:'proj'},{name:'Glacial Surge',icon:'🧊',cd:4.5,dmg:52,aoe:8,type:'aoe'},{name:'Absolute Zero',icon:'🏔️',cd:8.5,dmg:90,aoe:11,type:'meteor'}] },
-  Magma:   { name:'Magma Fruit',   color:0xdc2626, price:700,  rarity:'Rare',      skills:[{name:'Magma Clap',icon:'🌋',cd:2.1,dmg:40,aoe:4.5,type:'proj'},{name:'Volcanic Floor',icon:'🔥',cd:4.5,dmg:60,aoe:8.5,type:'aoe'},{name:'Magma Hound',icon:'☄️',cd:8.5,dmg:105,aoe:11.5,type:'meteor'}] },
-  Light:   { name:'Light Fruit',   color:0xfacc15, price:900,  rarity:'Rare',      skills:[{name:'Light Ray',icon:'⚡',cd:1.7,dmg:44,aoe:4,type:'proj'},{name:'Reflection Kick',icon:'✨',cd:4.2,dmg:65,aoe:8.5,type:'aoe'},{name:'Sky Judgment',icon:'🌟',cd:8,dmg:115,aoe:12,type:'meteor'}] },
-  Buddha:  { name:'Buddha Fruit',  color:0xfbbf24, price:1300, rarity:'Legendary', skills:[{name:'Impact',icon:'🟡',cd:1.9,dmg:50,aoe:5,type:'proj'},{name:'Retribution',icon:'💥',cd:4.2,dmg:78,aoe:10,type:'aoe'},{name:'Twilight of Gods',icon:'☀️',cd:8,dmg:135,aoe:14,type:'meteor'}] },
-  Dough:   { name:'Dough Fruit',   color:0xfef3c7, price:1800, rarity:'Mythical',  skills:[{name:'Missile Jab',icon:'🍩',cd:1.8,dmg:58,aoe:5,type:'proj'},{name:'Pastry River',icon:'🌀',cd:4.0,dmg:88,aoe:10,type:'aoe'},{name:'Dough Fusillade',icon:'☄️',cd:7.8,dmg:155,aoe:13,type:'meteor'}] },
-  Dragon:  { name:'Dragon Fruit',  color:0xef4444, price:2400, rarity:'Mythical',  skills:[{name:'Heat Breath',icon:'🐉',cd:1.8,dmg:65,aoe:5.5,type:'proj'},{name:'Dragonic Claw',icon:'💥',cd:4.0,dmg:98,aoe:10.5,type:'aoe'},{name:'Fire Shower',icon:'🔥',cd:7.5,dmg:175,aoe:14,type:'meteor'}] },
-  Leopard: { name:'Leopard Fruit', color:0xf97316, price:3000, rarity:'Mythical',  skills:[{name:'Finger Revolver',icon:'🐆',cd:1.5,dmg:72,aoe:5,type:'proj'},{name:'Spiraling Kick',icon:'🌪️',cd:3.8,dmg:110,aoe:10.5,type:'aoe'},{name:'Afterimage',icon:'⚡',cd:7.2,dmg:195,aoe:14,type:'meteor'}] },
-  Kitsune: { name:'Kitsune Fruit', color:0x60a5fa, price:3800, rarity:'Mythical',  skills:[{name:'Blue Flame',icon:'🦊',cd:1.5,dmg:82,aoe:6,type:'proj'},{name:'Fox Disruption',icon:'💙',cd:3.6,dmg:125,aoe:11.5,type:'aoe'},{name:'Tails of Agony',icon:'🌌',cd:7.0,dmg:225,aoe:15,type:'meteor'}] }
+const FRUITS={
+  Smoke:{n:'Smoke Fruit',c:0x94a3b8,p:200,r:'Common',s:[{n:'Smoke Slam',i:'💨',cd:2,d:25,a:4,t:'p'},{n:'White Out',i:'🌫️',cd:4,d:38,a:7,t:'a'},{n:'Smoke Bomb',i:'💣',cd:8,d:65,a:9,t:'m'}]},
+  Flame:{n:'Flame Fruit',c:0xff5500,p:350,r:'Uncommon',s:[{n:'Fire Fist',i:'🔥',cd:2,d:32,a:4,t:'p'},{n:'Flame Pillar',i:'🌋',cd:4,d:48,a:8,t:'a'},{n:'Flame Sun',i:'☀️',cd:8,d:85,a:11,t:'m'}]},
+  Ice:{n:'Ice Fruit',c:0x38bdf8,p:500,r:'Rare',s:[{n:'Ice Spear',i:'❄️',cd:2,d:36,a:4,t:'p'},{n:'Glacial Nova',i:'🧊',cd:4,d:55,a:8,t:'a'},{n:'Ice Age',i:'🏔️',cd:8,d:95,a:11,t:'m'}]},
+  Magma:{n:'Magma Fruit',c:0xdc2626,p:700,r:'Rare',s:[{n:'Magma Fist',i:'🌋',cd:2,d:42,a:4.5,t:'p'},{n:'Magma Floor',i:'🔥',cd:4,d:64,a:8.5,t:'a'},{n:'Magma Hound',i:'☄️',cd:8,d:110,a:12,t:'m'}]},
+  Light:{n:'Light Fruit',c:0xfacc15,p:900,r:'Rare',s:[{n:'Light Ray',i:'⚡',cd:1.6,d:46,a:4,t:'p'},{n:'Light Kick',i:'✨',cd:4,d:70,a:9,t:'a'},{n:'Sky Beam',i:'🌟',cd:8,d:125,a:12,t:'m'}]},
+  Buddha:{n:'Buddha Fruit',c:0xfbbf24,p:1300,r:'Legendary',s:[{n:'Impact',i:'🟡',cd:1.8,d:52,a:5,t:'p'},{n:'Retribution',i:'💥',cd:4,d:82,a:10,t:'a'},{n:'Twilight',i:'☀️',cd:8,d:145,a:14,t:'m'}]},
+  Dough:{n:'Dough Fruit',c:0xfef3c7,p:1800,r:'Mythical',s:[{n:'Missile Jab',i:'🍩',cd:1.7,d:60,a:5,t:'p'},{n:'Pastry River',i:'🌀',cd:4,d:92,a:10,t:'a'},{n:'Fusillade',i:'☄️',cd:7.5,d:165,a:13,t:'m'}]},
+  Dragon:{n:'Dragon Fruit',c:0xef4444,p:2400,r:'Mythical',s:[{n:'Heat Breath',i:'🐉',cd:1.7,d:68,a:5.5,t:'p'},{n:'Draco Claw',i:'💥',cd:4,d:105,a:11,t:'a'},{n:'Fire Shower',i:'🔥',cd:7.5,d:185,a:14,t:'m'}]},
+  Leopard:{n:'Leopard Fruit',c:0xf97316,p:3000,r:'Mythical',s:[{n:'Revolver',i:'🐆',cd:1.5,d:76,a:5,t:'p'},{n:'Spiral Kick',i:'🌪️',cd:3.6,d:118,a:11,t:'a'},{n:'Afterimage',i:'⚡',cd:7,d:205,a:14,t:'m'}]},
+  Kitsune:{n:'Kitsune Fruit',c:0x60a5fa,p:3800,r:'Mythical',s:[{n:'Blue Flame',i:'🦊',cd:1.5,d:86,a:6,t:'p'},{n:'Fox Fire',i:'💙',cd:3.5,d:132,a:12,t:'a'},{n:'9-Tail Fury',i:'🌌',cd:7,d:240,a:15,t:'m'}]}
 };
 
-const SEAS = {
-  1: { name:'1st Sea', sky:0x38bdf8, ocean:0x0284c7, islands:[
-    { id:'s1_starter', name:'Starter Island',   x:0,   z:0,   y:0,  r:24, color:0x4ade80, reqLvl:1,  tier:1, enemy:'Bandit',          count:3, hp:55,  dmg:5,  xp:40,  cash:140, eColor:0xdc2626 },
-    { id:'s1_jungle',  name:'Jungle',           x:68,  z:0,   y:0,  r:26, color:0x16a34a, reqLvl:2,  tier:1, enemy:'Gorilla King',    count:2, hp:90,  dmg:8,  xp:55,  cash:190, eColor:0x78350f },
-    { id:'s1_pirate',  name:'Pirate Village',   x:135, z:25,  y:0,  r:26, color:0x84cc16, reqLvl:3,  tier:1, enemy:'Bobby the Clown', count:2, hp:120, dmg:10, xp:70,  cash:240, eColor:0xb91c1c },
-    { id:'s1_desert',  name:'Desert',           x:135, z:-65, y:0,  r:27, color:0xfbbf24, reqLvl:4,  tier:1, enemy:'Desert Officer',  count:3, hp:145, dmg:12, xp:85,  cash:290, eColor:0xd97706 },
-    { id:'s1_middle',  name:'Middle Town (Hub)',x:65,  z:-75, y:0,  r:24, color:0x94a3b8, reqLvl:1,  tier:1, hub:true },
-    { id:'s1_frozen',  name:'Frozen Village',   x:-15, z:-80, y:0,  r:27, color:0xe0f2fe, reqLvl:5,  tier:2, enemy:'Yeti Boss',       count:2, hp:185, dmg:14, xp:105, cash:340, eColor:0xbae6fd },
-    { id:'s1_marine',  name:'Marine Fortress',  x:-85, z:-55, y:0,  r:28, color:0xcbd5e1, reqLvl:7,  tier:2, enemy:'Vice Admiral',    count:2, hp:220, dmg:16, xp:125, cash:400, eColor:0x1d4ed8 },
-    { id:'s1_sky',     name:'Skylands',         x:-90, z:25,  y:14, r:26, color:0xfef9c3, reqLvl:8,  tier:2, enemy:'Thunder God',     count:2, hp:260, dmg:18, xp:145, cash:460, eColor:0xfacc15, sky:true },
-    { id:'s1_prison',  name:'Prison',           x:-75, z:100, y:0,  r:26, color:0x64748b, reqLvl:10, tier:2, enemy:'Chief Warden',    count:2, hp:300, dmg:20, xp:170, cash:520, eColor:0x334155 },
-    { id:'s1_colo',    name:'Colosseum',        x:0,   z:115, y:0,  r:27, color:0xfde68a, reqLvl:11, tier:3, enemy:'Gladiator',       count:3, hp:340, dmg:22, xp:195, cash:580, eColor:0x991b1b },
-    { id:'s1_magma',   name:'Magma Village',    x:80,  z:110, y:0,  r:27, color:0x450a0a, reqLvl:12, tier:3, enemy:'Magma Admiral',   count:2, hp:390, dmg:25, xp:225, cash:650, eColor:0xef4444 },
-    { id:'s1_under',   name:'Underwater City',  x:165, z:105, y:0,  r:26, color:0x0e7490, reqLvl:13, tier:3, enemy:'Fishman Lord',    count:2, hp:440, dmg:27, xp:250, cash:720, eColor:0x06b6d4 },
-    { id:'s1_fountain',name:'Fountain City',    x:205, z:20,  y:0,  r:28, color:0x34d399, reqLvl:14, tier:3, enemy:'Cyborg Boss',     count:2, hp:500, dmg:30, xp:290, cash:820, eColor:0x475569 }
+const SEAS={
+  1:{name:'1st Sea',sky:0x38bdf8,fog:0xbae6fd,ocean:0x0284c7,islands:[
+    {id:'s1_0',n:'Starter Island',x:0,z:0,y:0,r:62,col:0x4ade80,req:1,tier:1,en:'Bandit',cnt:5,hp:55,dmg:5,xp:40,cash:140,ec:0xdc2626,b:'town'},
+    {id:'s1_1',n:'Jungle',x:175,z:0,y:0,r:68,col:0x16a34a,req:2,tier:1,en:'Gorilla King',cnt:4,hp:90,dmg:8,xp:55,cash:190,ec:0x78350f,b:'jungle'},
+    {id:'s1_2',n:'Pirate Village',x:340,z:60,y:0,r:66,col:0x65a30d,req:3,tier:1,en:'Bobby the Clown',cnt:4,hp:120,dmg:10,xp:70,cash:240,ec:0xb91c1c,b:'town'},
+    {id:'s1_3',n:'Desert',x:340,z:-170,y:0,r:68,col:0xfbbf24,req:4,tier:1,en:'Desert Officer',cnt:5,hp:145,dmg:12,xp:85,cash:290,ec:0xd97706,b:'sand'},
+    {id:'s1_4',n:'Middle Town',x:165,z:-185,y:0,r:60,col:0x94a3b8,req:1,tier:1,hub:1,b:'town'},
+    {id:'s1_5',n:'Frozen Village',x:-35,z:-200,y:0,r:68,col:0xe0f2fe,req:5,tier:2,en:'Yeti Boss',cnt:4,hp:185,dmg:14,xp:105,cash:340,ec:0xe2e8f0,b:'ice'},
+    {id:'s1_6',n:'Marine Fortress',x:-215,z:-140,y:0,r:72,col:0xcbd5e1,req:7,tier:2,en:'Vice Admiral',cnt:4,hp:220,dmg:16,xp:125,cash:400,ec:0x1d4ed8,b:'fort'},
+    {id:'s1_7',n:'Skylands',x:-225,z:65,y:22,r:66,col:0xfef9c3,req:8,tier:2,en:'Thunder God',cnt:4,hp:260,dmg:18,xp:145,cash:460,ec:0xfacc15,sky:1,b:'sky'},
+    {id:'s1_8',n:'Prison',x:-190,z:250,y:0,r:66,col:0x64748b,req:10,tier:2,en:'Chief Warden',cnt:4,hp:300,dmg:20,xp:170,cash:520,ec:0x334155,b:'fort'},
+    {id:'s1_9',n:'Colosseum',x:0,z:285,y:0,r:70,col:0xfde68a,req:11,tier:3,en:'Gladiator',cnt:5,hp:340,dmg:22,xp:195,cash:580,ec:0x991b1b,b:'colo'},
+    {id:'s1_10',n:'Magma Village',x:200,z:270,y:0,r:70,col:0x450a0a,req:12,tier:3,en:'Magma Admiral',cnt:4,hp:390,dmg:25,xp:225,cash:650,ec:0xef4444,b:'lava'},
+    {id:'s1_11',n:'Underwater City',x:410,z:255,y:0,r:66,col:0x0e7490,req:13,tier:3,en:'Fishman Lord',cnt:4,hp:440,dmg:27,xp:250,cash:720,ec:0x06b6d4,b:'ice'},
+    {id:'s1_12',n:'Fountain City',x:515,z:55,y:0,r:74,col:0x34d399,req:14,tier:3,en:'Cyborg Boss',cnt:4,hp:500,dmg:30,xp:290,cash:820,ec:0x475569,b:'town'}
   ]},
-  2: { name:'2nd Sea', sky:0x312e81, ocean:0x0f766e, islands:[
-    { id:'s2_rose',    name:'Kingdom of Rose',  x:0,    z:0,    y:0, r:30, color:0xf472b6, reqLvl:15, tier:3, enemy:'Don Swan',        count:2, hp:600,  dmg:34, xp:340, cash:950,  eColor:0xdb2777, hub:true },
-    { id:'s2_green',   name:'Green Zone',       x:80,   z:0,    y:0, r:26, color:0x15803d, reqLvl:17, tier:4, enemy:'Fajita Boss',     count:2, hp:680,  dmg:38, xp:390, cash:1100, eColor:0x166534 },
-    { id:'s2_grave',   name:'Graveyard',        x:145,  z:-55,  y:0, r:26, color:0x3f3f46, reqLvl:19, tier:4, enemy:'Vampire',         count:3, hp:760,  dmg:42, xp:440, cash:1250, eColor:0x7f1d1d },
-    { id:'s2_dark',    name:'Dark Arena',       x:80,   z:-110, y:0, r:24, color:0x18181b, reqLvl:21, tier:4, enemy:'Darkbeard',       count:1, hp:1050, dmg:48, xp:550, cash:1500, eColor:0x09090b },
-    { id:'s2_snow',    name:'Snow Mountain',    x:0,    z:-115, y:0, r:27, color:0xf1f5f9, reqLvl:22, tier:4, enemy:'Winter Warrior',  count:3, hp:880,  dmg:45, xp:520, cash:1450, eColor:0x60a5fa },
-    { id:'s2_hotcold', name:'Hot and Cold',     x:-85,  z:-80,  y:0, r:28, color:0xf97316, reqLvl:24, tier:4, enemy:'Smoke Admiral',   count:2, hp:960,  dmg:50, xp:590, cash:1650, eColor:0xea580c },
-    { id:'s2_cursed',  name:'Cursed Ship',      x:-110, z:10,   y:0, r:25, color:0x4c1d95, reqLvl:26, tier:5, enemy:'Cursed Captain',  count:2, hp:1100, dmg:54, xp:660, cash:1850, eColor:0x6d28d9 },
-    { id:'s2_icecast', name:'Ice Castle',       x:-75,  z:95,   y:0, r:27, color:0x7dd3fc, reqLvl:28, tier:5, enemy:'Awakened Ice Adm',count:2, hp:1250, dmg:58, xp:740, cash:2100, eColor:0x0284c7 },
-    { id:'s2_forgot',  name:'Forgotten Island', x:25,   z:105,  y:0, r:28, color:0x0d9488, reqLvl:29, tier:5, enemy:'Tide Keeper',     count:2, hp:1400, dmg:62, xp:820, cash:2400, eColor:0x115e59 }
+  2:{name:'2nd Sea',sky:0x312e81,fog:0x6366f1,ocean:0x0f766e,islands:[
+    {id:'s2_0',n:'Kingdom of Rose',x:0,z:0,y:0,r:76,col:0xf472b6,req:15,tier:3,en:'Don Swan',cnt:4,hp:600,dmg:34,xp:340,cash:950,ec:0xdb2777,hub:1,b:'fort'},
+    {id:'s2_1',n:'Green Zone',x:200,z:0,y:0,r:66,col:0x15803d,req:17,tier:4,en:'Fajita Boss',cnt:4,hp:680,dmg:38,xp:390,cash:1100,ec:0x166534,b:'jungle'},
+    {id:'s2_2',n:'Graveyard',x:360,z:-140,y:0,r:66,col:0x3f3f46,req:19,tier:4,en:'Vampire',cnt:5,hp:760,dmg:42,xp:440,cash:1250,ec:0x7f1d1d,b:'fort'},
+    {id:'s2_3',n:'Dark Arena',x:200,z:-275,y:0,r:60,col:0x18181b,req:21,tier:4,en:'Darkbeard',cnt:1,hp:1050,dmg:48,xp:550,cash:1500,ec:0x09090b,b:'lava'},
+    {id:'s2_4',n:'Snow Mountain',x:0,z:-290,y:0,r:68,col:0xf1f5f9,req:22,tier:4,en:'Winter Warrior',cnt:5,hp:880,dmg:45,xp:520,cash:1450,ec:0x60a5fa,b:'ice'},
+    {id:'s2_5',n:'Hot and Cold',x:-215,z:-200,y:0,r:70,col:0xf97316,req:24,tier:4,en:'Smoke Admiral',cnt:4,hp:960,dmg:50,xp:590,cash:1650,ec:0xea580c,b:'lava'},
+    {id:'s2_6',n:'Cursed Ship',x:-275,z:25,y:0,r:62,col:0x4c1d95,req:26,tier:5,en:'Cursed Captain',cnt:4,hp:1100,dmg:54,xp:660,cash:1850,ec:0x6d28d9,b:'fort'},
+    {id:'s2_7',n:'Ice Castle',x:-190,z:240,y:0,r:68,col:0x7dd3fc,req:28,tier:5,en:'Awakened Ice Adm',cnt:4,hp:1250,dmg:58,xp:740,cash:2100,ec:0x0284c7,b:'ice'},
+    {id:'s2_8',n:'Forgotten Island',x:65,z:260,y:0,r:70,col:0x0d9488,req:29,tier:5,en:'Tide Keeper',cnt:4,hp:1400,dmg:62,xp:820,cash:2400,ec:0x115e59,b:'town'}
   ]},
-  3: { name:'3rd Sea', sky:0x0f172a, ocean:0x1e1b4b, islands:[
-    { id:'s3_port',    name:'Port Town',        x:0,    z:0,    y:0, r:28, color:0xf59e0b, reqLvl:30, tier:5, enemy:'Stone Boss',      count:2, hp:1600, dmg:68, xp:900,  cash:2700, eColor:0xb45309, hub:true },
-    { id:'s3_hydra',   name:'Hydra Island',     x:85,   z:0,    y:0, r:29, color:0x059669, reqLvl:32, tier:5, enemy:'Island Empress',  count:2, hp:1850, dmg:74, xp:1020, cash:3100, eColor:0x047857 },
-    { id:'s3_tree',    name:'Great Tree',       x:145,  z:-75,  y:0, r:30, color:0x22c55e, reqLvl:34, tier:5, enemy:'Kilo Admiral',    count:2, hp:2100, dmg:80, xp:1150, cash:3500, eColor:0x15803d },
-    { id:'s3_turtle',  name:'Floating Turtle',  x:60,   z:-135, y:0, r:32, color:0x65a30d, reqLvl:36, tier:6, enemy:'Captain Elephant',count:2, hp:2400, dmg:88, xp:1300, cash:4000, eColor:0x3f6212 },
-    { id:'s3_castle',  name:'Castle on the Sea',x:-45,  z:-115, y:0, r:29, color:0xe2e8f0, reqLvl:38, tier:6, enemy:'rip_indra Boss',  count:1, hp:3000, dmg:96, xp:1550, cash:4800, eColor:0x4338ca, hub:true },
-    { id:'s3_haunted', name:'Haunted Castle',   x:-120, z:-35,  y:0, r:28, color:0x312e81, reqLvl:40, tier:6, enemy:'Soul Reaper',     count:2, hp:3200, dmg:105,xp:1750, cash:5400, eColor:0x7e22ce },
-    { id:'s3_treats',  name:'Sea of Treats',    x:-100, z:75,   y:0, r:32, color:0xf9a8d4, reqLvl:42, tier:6, enemy:'Cake Queen',      count:2, hp:3600, dmg:115,xp:2000, cash:6200, eColor:0xec4899 },
-    { id:'s3_tiki',    name:'Tiki Outpost',     x:10,   z:110,  y:0, r:29, color:0xea580c, reqLvl:45, tier:6, enemy:'Leviathan Boss',  count:1, hp:4500, dmg:130,xp:2500, cash:8000, eColor:0x0284c7 }
+  3:{name:'3rd Sea',sky:0x0f172a,fog:0x4338ca,ocean:0x1e1b4b,islands:[
+    {id:'s3_0',n:'Port Town',x:0,z:0,y:0,r:72,col:0xf59e0b,req:30,tier:5,en:'Stone Boss',cnt:4,hp:1600,dmg:68,xp:900,cash:2700,ec:0xb45309,hub:1,b:'town'},
+    {id:'s3_1',n:'Hydra Island',x:215,z:0,y:0,r:74,col:0x059669,req:32,tier:5,en:'Island Empress',cnt:4,hp:1850,dmg:74,xp:1020,cash:3100,ec:0x047857,b:'fort'},
+    {id:'s3_2',n:'Great Tree',x:360,z:-185,y:0,r:78,col:0x22c55e,req:34,tier:5,en:'Kilo Admiral',cnt:4,hp:2100,dmg:80,xp:1150,cash:3500,ec:0x15803d,b:'jungle'},
+    {id:'s3_3',n:'Floating Turtle',x:150,z:-340,y:0,r:82,col:0x65a30d,req:36,tier:6,en:'Captain Elephant',cnt:4,hp:2400,dmg:88,xp:1300,cash:4000,ec:0x3f6212,b:'jungle'},
+    {id:'s3_4',n:'Castle on the Sea',x:-115,z:-290,y:0,r:76,col:0xe2e8f0,req:38,tier:6,en:'rip_indra Boss',cnt:1,hp:3000,dmg:96,xp:1550,cash:4800,ec:0x4338ca,hub:1,b:'fort'},
+    {id:'s3_5',n:'Haunted Castle',x:-300,z:-90,y:0,r:72,col:0x312e81,req:40,tier:6,en:'Soul Reaper',cnt:4,hp:3200,dmg:105,xp:1750,cash:5400,ec:0x7e22ce,b:'fort'},
+    {id:'s3_6',n:'Sea of Treats',x:-250,z:190,y:0,r:80,col:0xf9a8d4,req:42,tier:6,en:'Cake Queen',cnt:4,hp:3600,dmg:115,xp:2000,cash:6200,ec:0xec4899,b:'town'},
+    {id:'s3_7',n:'Tiki Outpost',x:25,z:275,y:0,r:74,col:0xea580c,req:45,tier:6,en:'Leviathan Boss',cnt:1,hp:4500,dmg:130,xp:2500,cash:8000,ec:0x0284c7,b:'lava'}
   ]}
 };
 
-const TRADE_OFFERS = [
-  { trader:'LuffyFan99', wantFruit:'Flame', giveCash:450, label:'Gives $450 Cash for your Flame Fruit' },
-  { trader:'AceFire',    wantCash:450, giveFruit:'Ice', label:'Gives Ice Fruit for $450 Cash' },
-  { trader:'AkainuBoss', wantFruit:'Ice', giveFruit:'Magma', extraCashCost:200, label:'Gives Magma Fruit for Ice + $200' },
-  { trader:'KizaruPro',  wantFruit:'Magma', giveFruit:'Light', extraCashCost:250, label:'Gives Light Fruit for Magma + $250' },
-  { trader:'Katakuri',   wantFruit:'Light', giveFruit:'Dough', extraCashCost:800, label:'Gives Mythical Dough for Light + $800' }
+const NPCTR=[
+  {tr:'LuffyFan99',wf:'Flame',gc:450,lbl:'$450 for Flame Fruit'},
+  {tr:'AceFire',wc:450,gf:'Ice',lbl:'Ice Fruit for $450'},
+  {tr:'AkainuBoss',wf:'Ice',gf:'Magma',ec:200,lbl:'Magma for Ice + $200'},
+  {tr:'KizaruPro',wf:'Magma',gf:'Light',ec:250,lbl:'Light for Magma + $250'},
+  {tr:'Katakuri',wf:'Light',gf:'Dough',ec:800,lbl:'Dough for Light + $800'}
 ];
 
-/* =========================================================
-   AUTH & WEBSOCKET MULTIPLAYER
-========================================================= */
-let currentUser = null, playerData = null, ws = null;
-const remotePlayers = new Map(); // username -> { data, group, boat, targetPos, targetYaw }
-
-async function authAction(mode) {
-  const username = document.getElementById('login-user').value.trim();
-  const password = document.getElementById('login-pass').value;
-  const errEl = document.getElementById('login-err');
-  try {
-    const res = await fetch('/api/' + mode, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const json = await res.json();
-    if (!res.ok) { errEl.textContent = json.error; return; }
-    currentUser = json.username;
-    playerData = json.data;
-    document.getElementById('login-modal').style.display = 'none';
-    document.getElementById('hud').style.display = 'block';
-    updateHUD();
-    if (!gameInitialized) initGame();
-    connectWS();
-    showToast(`Welcome, ${currentUser}!`);
-  } catch (e) {
-    errEl.textContent = 'Cannot reach server. Make sure node server.js is running!';
-  }
+let cu=null,pd=null,ws=null,rps=new Map();
+async function auth(m){
+  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
+  try{
+    const r=await fetch('/api/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const j=await r.json();if(!r.ok){document.getElementById('lerr').textContent=j.error;return;}
+    cu=j.username;pd=j.data;
+    document.getElementById('login-modal').style.display='none';document.getElementById('hud').style.display='block';
+    updHUD();if(!initDone)init();connWS();toast('Welcome, '+cu+'!');
+  }catch{document.getElementById('lerr').textContent='Server offline!';}
 }
-
-async function saveAccount(showMsg = false) {
-  if (!currentUser || !playerData) return;
-  await fetch('/api/save', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: currentUser, data: playerData })
-  });
-  if (showMsg) showToast('💾 Progress Saved to Server!');
-}
-function logout() { saveAccount(false); location.reload(); }
-
-function connectWS() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}`);
-  ws.onopen = () => {
-    ws.send(JSON.stringify({
-      type: 'join', username: currentUser, sea: playerData.sea,
-      x: playerPos.x, y: playerPos.y, z: playerPos.z,
-      level: playerData.level, fruit: playerData.equippedFruit
-    }));
+async function saveAcc(m=0){if(!cu||!pd)return;await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:cu,data:pd})});if(m)toast('💾 Saved!');}
+function logout(){saveAcc();location.reload();}
+function connWS(){
+  const pr=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${pr}://${location.host}`);
+  ws.onopen=()=>ws.send(JSON.stringify({type:'join',username:cu,sea:pd.sea,x:pPos.x,y:pPos.y,z:pPos.z,level:pd.level,fruit:pd.equippedFruit}));
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.type==='snapshot'){m.players.forEach(upRP);refOn();}
+    if(m.type==='player_join'){upRP(m.player);refOn();toast('👋 '+m.player.username+' joined!');}
+    if(m.type==='player_state')upRP(m.player);
+    if(m.type==='player_leave'){rmRP(m.username);refOn();}
+    if(m.type==='player_vfx'&&m.sea===pd.sea)burst(new THREE.Vector3(m.vfx.x,m.vfx.y,m.vfx.z),m.vfx.color,14);
+    if(m.type==='trade_incoming')showInc(m);
+    if(m.type==='trade_finalized'){applyTr(m.wantFruit,m.wantCash,m.offerFruit,m.offerCash);toast('🤝 Trade done with '+m.by);}
   };
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (msg.type === 'snapshot') {
-      msg.players.forEach(upsertRemotePlayer);
-      refreshOnlineBox();
-    }
-    if (msg.type === 'player_join') {
-      upsertRemotePlayer(msg.player);
-      refreshOnlineBox();
-      showToast(`👋 ${msg.player.username} joined the game!`);
-    }
-    if (msg.type === 'player_state') {
-      upsertRemotePlayer(msg.player);
-    }
-    if (msg.type === 'player_leave') {
-      removeRemotePlayer(msg.username);
-      refreshOnlineBox();
-      showToast(`${msg.username} left.`);
-    }
-    if (msg.type === 'player_vfx' && msg.sea === playerData.sea) {
-      spawnBurst(new THREE.Vector3(msg.vfx.x, msg.vfx.y, msg.vfx.z), msg.vfx.color, 14);
-    }
-    if (msg.type === 'trade_incoming') {
-      showIncomingTrade(msg);
-    }
-    if (msg.type === 'trade_finalized') {
-      applyTradeResult(msg.wantFruit, msg.wantCash, msg.offerFruit, msg.offerCash);
-      showToast(`🤝 Live trade completed with ${msg.by}!`);
-    }
-  };
-  setInterval(() => {
-    if (ws && ws.readyState === WebSocket.OPEN && playerData) {
-      ws.send(JSON.stringify({
-        type: 'state', sea: playerData.sea,
-        x: playerPos.x, y: playerPos.y, z: playerPos.z,
-        yaw: playerYaw, level: playerData.level,
-        fruit: playerData.equippedFruit, inBoat, swinging: swingTimer > 0
-      }));
-    }
-  }, 60);
+  setInterval(()=>{if(ws&&ws.readyState===1&&pd)ws.send(JSON.stringify({type:'state',sea:pd.sea,x:pPos.x,y:pPos.y,z:pPos.z,yaw:pYaw,level:pd.level,fruit:pd.equippedFruit,inBoat,swinging:swing>0}));},65);
 }
+function refOn(){document.getElementById('oc').textContent=1+rps.size;document.getElementById('on').textContent=[cu+' (You)',...rps.keys()].join(', ');}
 
-function makeNameTag(text) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(10, 12, 236, 40);
-  ctx.font = 'bold 24px Segoe UI'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
-  ctx.fillText(text, 128, 40);
-  const tex = new THREE.CanvasTexture(c);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
-  sp.scale.set(4.5, 1.1, 1); sp.position.y = 4.2;
-  return sp;
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,shuf=a=>[...a].sort(()=>Math.random()-.5);
+function mc(c,w){const u=[];for(const x of w)if(x!==c&&!u.includes(x))u.push(x);while(u.length<3)u.push(typeof c==='number'?c+ri(1,9):'None');const all=shuf([c,...u.slice(0,3)]);return{choices:all.map(String),ans:all.indexOf(c)};}
+function genMath(t){
+  if(t===1){const a=ri(7,25),b=ri(4,19),s=a+b;return{sub:'MATH',t,q:`What is ${a} + ${b}?`,...mc(s,[s+2,s-3,s+10]),exp:`Add ${a} and ${b} = ${s}.`};}
+  if(t===2){const a=ri(3,9),b=ri(3,8),c=ri(2,6),s=a+b*c;return{sub:'MATH',t,q:`Solve: ${a} + ${b} × ${c}`,...mc(s,[(a+b)*c,a*b+c,s+4]),exp:`Multiply first (${b}×${c}=${b*c}), add ${a} = ${s}.`};}
+  if(t===3){const x=ri(3,12),m=ri(2,6),b=ri(3,14),r=m*x+b;return{sub:'MATH',t,q:`Solve for x: ${m}x + ${b} = ${r}`,...mc(x,[x+2,x-1,Math.round(r/m)]),exp:`Subtract ${b} (${m}x=${r-b}), divide by ${m} → x=${x}.`};}
+  if(t===4){const p=[15,20,25,30,40][ri(0,4)],b=ri(3,12)*20,s=(p/100)*b;return{sub:'MATH',t,q:`What is ${p}% of ${b}?`,...mc(s,[s+10,b-s,s+5]),exp:`${p/100} × ${b} = ${s}.`};}
+  if(t===5){const x1=ri(1,5),y1=ri(2,8),m=ri(2,6),x2=x1+ri(2,4),y2=y1+m*(x2-x1);return{sub:'MATH',t,q:`Slope between (${x1},${y1}) and (${x2},${y2})?`,...mc(m,[m+1,m-1,x2-x1]),exp:`(${y2}-${y1})/(${x2}-${x1}) = ${m}.`};}
+  const r1=ri(2,7),r2=ri(2,7),bs=r1+r2,cp=r1*r2;return{sub:'MATH',t:6,q:`If x² - ${bs}x + ${cp} = 0, SUM of solutions?`,...mc(bs,[cp,bs+2,bs-1]),exp:`(x-${r1})(x-${r2})=0 → ${r1}+${r2}=${bs}.`};
 }
-
-function upsertRemotePlayer(p) {
-  if (!scene || p.username === currentUser) return;
-  let rp = remotePlayers.get(p.username);
-  if (!rp) {
-    const group = createBlockyCharacter(0x10b981, 0x1e293b, 0xfde68a, 1);
-    group.add(makeNameTag(`${p.username} (Lv.${p.level})`));
-    scene.add(group);
-    const boat = createBoatMesh();
-    boat.visible = false;
-    scene.add(boat);
-    rp = { data: p, group, boat, targetPos: new THREE.Vector3(p.x, p.y, p.z) };
-    remotePlayers.set(p.username, rp);
-  }
-  rp.data = p;
-  rp.targetPos.set(p.x, p.y, p.z);
-  const visibleInSea = p.sea === playerData.sea;
-  rp.group.visible = visibleInSea;
-  rp.boat.visible = visibleInSea && p.inBoat;
-}
-
-function removeRemotePlayer(username) {
-  const rp = remotePlayers.get(username);
-  if (!rp) return;
-  scene.remove(rp.group); scene.remove(rp.boat);
-  remotePlayers.delete(username);
-}
-
-function refreshOnlineBox() {
-  document.getElementById('online-count').textContent = 1 + remotePlayers.size;
-  const names = [currentUser + ' (You)', ...Array.from(remotePlayers.keys())];
-  document.getElementById('online-names').textContent = names.join(', ');
-}
-
-/* =========================================================
-   MATH & ELA ENGINE (TIERS 1-6)
-========================================================= */
-function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
-function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
-function makeChoices(correct, wrongs) {
-  const u = []; for (const w of wrongs) if (w !== correct && !u.includes(w)) u.push(w);
-  while (u.length < 3) u.push(typeof correct === 'number' ? correct + randInt(1, 9) : 'None of the above');
-  const all = shuffle([correct, ...u.slice(0, 3)]);
-  return { choices: all.map(String), answerIdx: all.indexOf(correct) };
-}
-function generateMathQuestion(tier) {
-  if (tier === 1) {
-    const a = randInt(7, 25), b = randInt(4, 19), ans = a + b;
-    return { subject:'MATH', tier, q:`What is ${a} + ${b}?`, ...makeChoices(ans,[ans+2,ans-3,ans+10]), exp:`Add ${a} and ${b}: ${a} + ${b} = ${ans}.` };
-  }
-  if (tier === 2) {
-    const a = randInt(3, 9), b = randInt(3, 8), c = randInt(2, 6), ans = a + b * c;
-    return { subject:'MATH', tier, q:`Order of Operations: ${a} + ${b} × ${c}`, ...makeChoices(ans,[(a+b)*c, a*b+c, ans+5]), exp:`Multiply first: ${b} × ${c} = ${b*c}. Then add ${a}: ${ans}.` };
-  }
-  if (tier === 3) {
-    const x = randInt(3, 12), m = randInt(2, 6), b = randInt(3, 14), rhs = m * x + b;
-    return { subject:'MATH', tier, q:`Solve for x: ${m}x + ${b} = ${rhs}`, ...makeChoices(x,[x+2,x-1,Math.round(rhs/m)]), exp:`Subtract ${b} (${m}x = ${rhs-b}), then divide by ${m}: x = ${x}.` };
-  }
-  if (tier === 4) {
-    const pct = [15, 20, 25, 30, 40][randInt(0,4)], base = randInt(3,12)*20, ans = (pct/100)*base;
-    return { subject:'MATH', tier, q:`What is ${pct}% of ${base}?`, ...makeChoices(ans,[ans+10,base-ans,ans+5]), exp:`${pct/100} × ${base} = ${ans}.` };
-  }
-  if (tier === 5) {
-    const x1 = randInt(1,5), y1 = randInt(2,8), m = randInt(2,6), x2 = x1 + randInt(2,4), y2 = y1 + m*(x2-x1);
-    return { subject:'MATH', tier, q:`Slope between (${x1}, ${y1}) and (${x2}, ${y2})?`, ...makeChoices(m,[m+1,m-1,x2-x1]), exp:`(${y2}-${y1})/(${x2}-${x1}) = ${m}.` };
-  }
-  const r1 = randInt(2, 7), r2 = randInt(2, 7), bSum = r1 + r2, cProd = r1 * r2;
-  return { subject:'MATH', tier:6, q:`If x² - ${bSum}x + ${cProd} = 0, what is the SUM of the two solutions?`, ...makeChoices(bSum,[cProd, bSum+2, bSum-1]), exp:`(x-${r1})(x-${r2})=0 → x=${r1} or ${r2}. Sum = ${bSum}.` };
-}
-const ELA_BANK = {
-  1: [{ q:'Which word is a VERB in: "The pirate jumped onto the ship."', choices:['pirate','jumped','onto','ship'], answerIdx:1, exp:'"Jumped" is the action word (verb).' },
-      { q:'What is a SYNONYM for "brave"?', choices:['scared','courageous','sleepy','tiny'], answerIdx:1, exp:'"Courageous" means brave.' }],
-  2: [{ q:'What does "re-" mean in "rebuild"?', choices:['not','before','again','under'], answerIdx:2, exp:'"Re-" means again.' },
-      { q:'Choose the correct verb: "The crew ___ ready to sail."', choices:['is','are','were be','am'], answerIdx:0, exp:'"Crew" as one group takes "is".' }],
-  3: [{ q:'"The waves danced across the ocean." Which device is this?', choices:['Simile','Personification','Hyperbole','Idiom'], answerIdx:1, exp:'Giving human actions to waves is personification.' },
-      { q:'"He fought like a tiger." Which device is this?', choices:['Metaphor','Simile','Alliteration','Irony'], answerIdx:1, exp:'Comparing using "like" or "as" is a simile.' }],
-  4: [{ q:'Which punctuation joins two full sentences before "however"?', choices:['Comma (,)','Semicolon (;)','Colon (:)','Apostrophe (\')'], answerIdx:1, exp:'Use a semicolon (;) before "however" between two independent clauses.' },
-      { q:'What is the "theme" of a story?', choices:['Character list','The central message about life','Weather','Chapter titles'], answerIdx:1, exp:'Theme is the central life lesson or message.' }],
-  5: [{ q:'Why include a counterclaim in an argument essay?', choices:['Confuse readers','Address & refute opposing views','Add length','Change topics'], answerIdx:1, exp:'Addressing counterclaims strengthens your argument.' },
-      { q:'What does "resilient" mean in: "Even after losing, the resilient team kept trying."', choices:['Recovering quickly from setbacks','Angry','Lazy','Forgetful'], answerIdx:0, exp:'Context clues show resilient means bouncing back.' }],
-  6: [{ q:'Which rhetorical appeal uses logic and data?', choices:['Ethos','Pathos','Logos','Hyperbole'], answerIdx:2, exp:'Logos appeals to logic and evidence.' },
-      { q:'Tone of: "Despite the wreckage, a faint beacon of hope flickered."', choices:['Cynical','Optimistic yet cautious','Sarcastic','Apathetic'], answerIdx:1, exp:'"Faint beacon of hope" shows cautious optimism.' }]
+const ELA={
+  1:[{q:'Which word is a VERB: "The pirate jumped onto the ship."',choices:['pirate','jumped','onto','ship'],ans:1,exp:'"Jumped" is the action word.'},{q:'Synonym for "brave"?',choices:['scared','courageous','tiny','slow'],ans:1,exp:'"Courageous" means brave.'}],
+  2:[{q:'Prefix "re-" in "rebuild" means:',choices:['not','before','again','under'],ans:2,exp:'"Re-" means again.'},{q:'"The crew ___ ready."',choices:['is','are','were be','am'],ans:0,exp:'"Crew" as one group takes "is".'}],
+  3:[{q:'"The waves danced across the sea." Device?',choices:['Simile','Personification','Hyperbole','Idiom'],ans:1,exp:'Giving human dancing to waves = personification.'},{q:'"He fought like a tiger." Device?',choices:['Metaphor','Simile','Irony','Pun'],ans:1,exp:'Comparing with "like"/"as" = simile.'}],
+  4:[{q:'Punctuation before "however" joining 2 sentences?',choices:['Comma (,)','Semicolon (;)','Colon (:)','Dash'],ans:1,exp:'Use semicolon (;) before "however".'},{q:'What is the "theme" of a story?',choices:['Characters','Central message about life','Weather','Title'],ans:1,exp:'Theme is the life lesson.'}],
+  5:[{q:'Why include a counterclaim?',choices:['Confuse readers','Address & refute opposing views','Add fluff','Change topic'],ans:1,exp:'Refuting counterclaims strengthens arguments.'},{q:'"Resilient" in "the resilient team kept trying"?',choices:['Recovering quickly from setbacks','Angry','Lazy','Forgetful'],ans:0,exp:'Resilient = bouncing back.'}],
+  6:[{q:'Which appeal uses logic and data?',choices:['Ethos','Pathos','Logos','Hyperbole'],ans:2,exp:'Logos = logic/evidence.'},{q:'Tone of "a faint beacon of hope flickered"?',choices:['Cynical','Cautiously optimistic','Sarcastic','Bored'],ans:1,exp:'"Beacon of hope" = cautious optimism.'}]
 };
-function getQuizQuestion(tier) {
-  const t = Math.max(1, Math.min(6, tier));
-  if (Math.random() < 0.55) return generateMathQuestion(t);
-  const arr = ELA_BANK[t]; return { subject:'ELA', tier:t, ...arr[randInt(0, arr.length-1)] };
+let pQuiz=null,qRes=0;
+function askQuiz(t,title,ok,fail){
+  paused=1;qRes=0;const q=Math.random()<.55?genMath(Math.min(6,t)):{sub:'ELA',t,...ELA[Math.min(6,t)][ri(0,1)]};
+  pQuiz={q,ok,fail,pass:0};document.getElementById('qctx').textContent=title;
+  const b=document.getElementById('qbg');b.textContent=`${q.sub} • TIER ${q.t}`;b.style.background=q.sub==='MATH'?'#2563eb':'#9333ea';
+  document.getElementById('qq').textContent=q.q;const d=document.getElementById('qch');d.innerHTML='';
+  q.choices.forEach((c,i)=>{const bt=document.createElement('button');bt.className='cb';bt.textContent=`${String.fromCharCode(65+i)}) ${c}`;bt.onclick=()=>ansQ(i);d.appendChild(bt);});
+  document.getElementById('exp-box').style.display='none';document.getElementById('quiz-modal').style.display='flex';
+}
+function ansQ(i){
+  if(qRes)return;qRes=1;const q=pQuiz.q;pQuiz.pass=i===q.ans;
+  document.querySelectorAll('#qch .cb').forEach((b,idx)=>{b.disabled=1;if(idx===q.ans)b.style.borderColor='#22c55e';else if(idx===i)b.style.borderColor='#ef4444';});
+  const e=document.getElementById('exp-box');e.style.display='block';e.className=pQuiz.pass?'ok':'';
+  document.getElementById('expt').textContent=pQuiz.pass?'✅ Correct!':'❌ Wrong — Explanation:';
+  document.getElementById('expx').innerHTML=pQuiz.pass?q.exp:`<b>Answer:</b> ${q.choices[q.ans]}<br><br>${q.exp}`;
+}
+function endQuiz(){document.getElementById('quiz-modal').style.display='none';paused=0;pQuiz.pass?pQuiz.ok():pQuiz.fail();saveAcc();updHUD();}
+
+function makeTex(base,acc,tp='stud',rep=8){
+  const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#'+base.toString(16).padStart(6,'0');g.fillRect(0,0,128,128);g.fillStyle='#'+acc.toString(16).padStart(6,'0');
+  if(tp==='stud'){for(let x=16;x<128;x+=32)for(let y=16;y<128;y+=32){g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fill();}}
+  else if(tp==='wood'){for(let y=0;y<128;y+=24)g.fillRect(0,y,128,3);}
+  else if(tp==='brick'){for(let y=0;y<128;y+=32){g.fillRect(0,y,128,3);const o=(y/32)%2?32:0;for(let x=o;x<128;x+=64)g.fillRect(x,y,3,32);}}
+  else if(tp==='water'){g.globalAlpha=.35;for(let i=0;i<18;i++)g.fillRect(ri(0,100),ri(0,120),26,4);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t;
+}
+function makeRobloxFace(skinHex,evil=0){
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#'+skinHex.toString(16).padStart(6,'0');g.fillRect(0,0,256,128);
+  g.fillStyle='#111827';g.beginPath();g.ellipse(106,54,7,11,0,0,Math.PI*2);g.fill();
+  g.beginPath();g.ellipse(150,54,7,11,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#ffffff';g.fillRect(103,46,4,5);g.fillRect(147,46,4,5);
+  g.strokeStyle='#111827';g.lineWidth=4;
+  g.beginPath();g.moveTo(96,evil?35:38);g.lineTo(116,evil?42:35);g.stroke();
+  g.beginPath();g.moveTo(160,evil?35:38);g.lineTo(140,evil?42:35);g.stroke();
+  g.beginPath();g.arc(128,74,18,0.15*Math.PI,0.85*Math.PI);g.stroke();
+  return new THREE.CanvasTexture(c);
+}
+function makeSprite(txt,bg='rgba(0,0,0,.72)',fg='#facc15',sc=5){
+  const c=document.createElement('canvas');c.width=320;c.height=64;const g=c.getContext('2d');
+  g.fillStyle=bg;g.fillRect(8,10,304,44);g.strokeStyle=fg;g.lineWidth=3;g.strokeRect(8,10,304,44);
+  g.font='bold 24px Segoe UI';g.fillStyle=fg;g.textAlign='center';g.fillText(txt,160,40);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(sc,sc*.22,1);return s;
 }
 
-let pendingQuiz = null, quizResolved = false;
-function triggerQuiz(type, tier, titleText, onPass, onFail) {
-  paused = true; quizResolved = false;
-  const qObj = getQuizQuestion(tier);
-  pendingQuiz = { qObj, onPass, onFail, passed:false };
-  document.getElementById('quiz-context').textContent = titleText;
-  const b = document.getElementById('quiz-badge');
-  b.textContent = `${qObj.subject} • TIER ${qObj.tier}`;
-  b.className = 'quiz-badge ' + (qObj.subject === 'MATH' ? 'badge-math' : 'badge-ela');
-  document.getElementById('quiz-question').textContent = qObj.q;
-  const div = document.getElementById('quiz-choices'); div.innerHTML = '';
-  qObj.choices.forEach((c, i) => {
-    const btn = document.createElement('button'); btn.className = 'choice-btn';
-    btn.textContent = `${String.fromCharCode(65+i)}) ${c}`;
-    btn.onclick = () => answerQuiz(i); div.appendChild(btn);
-  });
-  document.getElementById('explanation-box').style.display = 'none';
-  document.getElementById('quiz-modal').style.display = 'flex';
-}
-function answerQuiz(idx) {
-  if (quizResolved) return; quizResolved = true;
-  const { qObj } = pendingQuiz; pendingQuiz.passed = idx === qObj.answerIdx;
-  document.querySelectorAll('#quiz-choices .choice-btn').forEach((b, i) => {
-    b.disabled = true;
-    if (i === qObj.answerIdx) b.style.borderColor = '#22c55e'; else if (i === idx) b.style.borderColor = '#ef4444';
-  });
-  const exp = document.getElementById('explanation-box');
-  exp.style.display = 'block'; exp.className = pendingQuiz.passed ? 'success' : '';
-  document.getElementById('exp-title').textContent = pendingQuiz.passed ? '✅ Correct!' : '❌ Wrong — Here is why:';
-  document.getElementById('explanation-text').innerHTML = pendingQuiz.passed ? qObj.exp : `<b>Correct Answer:</b> ${qObj.choices[qObj.answerIdx]}<br><br>${qObj.exp}`;
-}
-function finishQuizModal() {
-  document.getElementById('quiz-modal').style.display = 'none'; paused = false;
-  if (pendingQuiz.passed) pendingQuiz.onPass(); else pendingQuiz.onFail();
-  saveAccount(false); updateHUD();
+/* ROBLOX BOY CHARACTER */
+function makeRobloxBoy(o){
+  const g=new THREE.Group(),s=o.s||1,skin=o.skin||0xf5cba7,mt=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,emissive:e,roughness:.5});
+  const headSides=new THREE.MeshStandardMaterial({map:makeRobloxFace(skin,o.evil),roughness:.45}),headCap=mt(skin);
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(.46*s,.46*s,.58*s,20),[headSides,headCap,headCap]);
+  head.position.y=2.82*s;head.rotation.y=-Math.PI/2;
+  const hTop=new THREE.Mesh(new THREE.SphereGeometry(.46*s,18,10,0,Math.PI*2,0,Math.PI/2),headCap);hTop.scale.y=.38;hTop.position.y=3.1*s;
+  const hBot=new THREE.Mesh(new THREE.SphereGeometry(.46*s,18,10,0,Math.PI*2,Math.PI/2,Math.PI/2),headCap);hBot.scale.y=.32;hBot.position.y=2.54*s;
+  g.add(head,hTop,hBot);
+  if(o.hair!==0){
+    const hm=mt(o.hairCol||0x291d14),cap=new THREE.Mesh(new THREE.SphereGeometry(.51*s,16,12,0,Math.PI*2,0,Math.PI*.62),hm);
+    cap.position.set(0,2.92*s,-.04*s);g.add(cap);
+    const bk=new THREE.Mesh(new THREE.BoxGeometry(.92*s,.55*s,.35*s),hm);bk.position.set(0,2.85*s,-.35*s);g.add(bk);
+    for(let i=-2;i<=2;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.14*s,.42*s,5),hm);sp.position.set(i*.17*s,3.2*s,.32*s);sp.rotation.x=Math.PI*.42;sp.rotation.z=-i*.18;g.add(sp);}
+  }
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(1.12*s,1.28*s,.62*s),mt(o.shirt));torso.position.y=1.72*s;g.add(torso);
+  const inner=new THREE.Mesh(new THREE.BoxGeometry(.42*s,1.18*s,.65*s),mt(o.inner||0xf8fafc));inner.position.y=1.72*s;g.add(inner);
+  const mkArm=sd=>{const ag=new THREE.Group();ag.position.set(sd*.8*s,2.22*s,0);const sh=new THREE.Mesh(new THREE.SphereGeometry(.24*s,12,10),mt(o.sleeve||o.shirt));const up=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.19*s,.62*s,12),mt(o.sleeve||o.shirt));up.position.y=-.32*s;const lo=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.16*s,.56*s,12),mt(skin));lo.position.y=-.86*s;const hd=new THREE.Mesh(new THREE.SphereGeometry(.17*s,10,8),mt(skin));hd.position.y=-1.14*s;ag.add(sh,up,lo,hd);return ag;};
+  const armL=mkArm(-1),armR=mkArm(1);g.add(armL,armR);
+  const mkLeg=sd=>{const lg=new THREE.Group();lg.position.set(sd*.28*s,1.06*s,0);const hp=new THREE.Mesh(new THREE.CylinderGeometry(.24*s,.21*s,.9*s,12),mt(o.pants||0x1e3a8a));hp.position.y=-.45*s;const sh=new THREE.Mesh(new THREE.BoxGeometry(.44*s,.22*s,.58*s),mt(o.shoe||0xef4444));sh.position.set(0,-.94*s,.06*s);const sl=new THREE.Mesh(new THREE.BoxGeometry(.46*s,.08*s,.6*s),mt(0xffffff));sl.position.set(0,-1.05*s,.06*s);lg.add(hp,sh,sl);return lg;};
+  const legL=mkLeg(-1),legR=mkLeg(1);g.add(legL,legR);
+  if(o.cape){const cp=new THREE.Mesh(new THREE.BoxGeometry(1.22*s,1.35*s,.1*s),mt(o.cape));cp.position.set(0,1.65*s,-.38*s);cp.rotation.x=.12;g.add(cp);}
+  if(o.hat==='straw'){const br=new THREE.Mesh(new THREE.CylinderGeometry(1*s,1*s,.08*s,16),mt(0xfacc15));br.position.y=3.26*s;const tp=new THREE.Mesh(new THREE.CylinderGeometry(.52*s,.58*s,.38*s,16),mt(0xfacc15));tp.position.y=3.48*s;const rb=new THREE.Mesh(new THREE.CylinderGeometry(.59*s,.59*s,.1*s,16),mt(0xdc2626));rb.position.y=3.34*s;g.add(br,tp,rb);}
+  else if(o.hat==='captain'){const br=new THREE.Mesh(new THREE.BoxGeometry(1.35*s,.16*s,1.05*s),mt(0x1e3a8a));br.position.y=3.3*s;const tp=new THREE.Mesh(new THREE.BoxGeometry(.85*s,.4*s,.75*s),mt(0xfacc15));tp.position.y=3.5*s;g.add(br,tp);}
+  else if(o.hat==='dealer'){const br=new THREE.Mesh(new THREE.CylinderGeometry(.95*s,.95*s,.08*s,16),mt(0x4c1d95));br.position.y=3.26*s;const tp=new THREE.Mesh(new THREE.ConeGeometry(.52*s,.8*s,12),mt(0x6d28d9));tp.position.y=3.68*s;g.add(br,tp);}
+  else if(o.hat==='bandana'){const bd=new THREE.Mesh(new THREE.CylinderGeometry(.5*s,.5*s,.22*s,16),mt(0xdc2626));bd.position.y=3.14*s;g.add(bd);}
+  else if(o.hat==='crown'){const cr=new THREE.Mesh(new THREE.CylinderGeometry(.48*s,.4*s,.36*s,8),mt(0xfacc15,0xca8a04));cr.position.y=3.45*s;g.add(cr);}
+  else if(o.hat==='thunder'){const rn=new THREE.Mesh(new THREE.TorusGeometry(.9*s,.08*s,8,20),mt(0xfacc15,0xf59e0b));rn.position.set(0,2.1*s,-.5*s);g.add(rn);}
+  if(o.sword){const sw=new THREE.Group(),h=new THREE.Mesh(new THREE.BoxGeometry(.1*s,.32*s,.1*s),mt(0x78350f)),gd=new THREE.Mesh(new THREE.BoxGeometry(.32*s,.07*s,.15*s),mt(0xfacc15)),bl=new THREE.Mesh(new THREE.BoxGeometry(.08*s,1.4*s,.2*s),new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:.7,roughness:.2}));gd.position.y=.16*s;bl.position.set(0,.9*s,.05*s);sw.add(h,gd,bl);sw.position.set(0,-1.1*s,.25*s);sw.rotation.x=Math.PI/2.3;armR.add(sw);}
+  if(o.holdFruit){const fr=new THREE.Mesh(new THREE.DodecahedronGeometry(.36),mt(0xa855f7,0x7e22ce));fr.position.set(0,-1.1*s,.35*s);armL.add(fr);}
+  g.userData.limbs={armL,armR,legL,legR};return g;
 }
 
-/* =========================================================
-   THREE.JS WORLD, BOATS, COMBAT, ENEMIES
-========================================================= */
-let scene, camera, renderer, seaGroup, oceanMesh;
-let gameInitialized = false, paused = false;
-let playerGroup, boatMesh, inBoat = false;
-let playerPos = new THREE.Vector3(0, 2, 10), playerVel = new THREE.Vector3();
-let playerYaw = 0, camYaw = 0, camPitch = 0.42;
-let onGround = false, jumpsLeft = 2, playerHP = 100, playerMaxHP = 100;
-const keys = {};
-let isRightDragging = false, lastMouseX = 0, lastMouseY = 0;
-let skillCooldowns = [0,0,0], meleeCooldown = 0, swingTimer = 0;
-let enemies = [], npcs = [], currentIslands = [], projectiles = [], vfxParticles = [];
+/* BIG BLOX FRUITS ISLANDS & WORLD */
+let scene,camera,renderer,seaGrp,ocean,boat,inBoat=0,initDone=0,paused=0;
+let pGrp,pPos=new THREE.Vector3(0,2,25),pVel=new THREE.Vector3(),pYaw=0,cYaw=0,cPit=.42;
+let onG=0,jumps=2,hp=100,maxHp=100,keys={},drag=0,lx=0,ly=0,cds=[0,0,0],mCd=0,swing=0;
+let enemies=[],npcs=[],curIsl=[],projs=[],vfx=[];
 
-function createBlockyCharacter(shirtColor, pantsColor, headColor = 0xfde68a, scale = 1) {
-  const g = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1*scale, 1.3*scale, 0.6*scale), new THREE.MeshStandardMaterial({ color: shirtColor }));
-  torso.position.y = 1.65*scale; g.add(torso);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.85*scale, 0.85*scale, 0.85*scale), new THREE.MeshStandardMaterial({ color: headColor }));
-  head.position.y = 2.75*scale; g.add(head);
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.4*scale, 1.2*scale, 0.4*scale), new THREE.MeshStandardMaterial({ color: headColor }));
-  armL.position.set(-0.8*scale, 1.65*scale, 0);
-  const armR = armL.clone(); armR.position.x = 0.8*scale; g.add(armL, armR);
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.48*scale, 1.0*scale, 0.48*scale), new THREE.MeshStandardMaterial({ color: pantsColor }));
-  legL.position.set(-0.28*scale, 0.5*scale, 0);
-  const legR = legL.clone(); legR.position.x = 0.28*scale; g.add(legL, legR);
-  g.userData.limbs = { armL, armR, legL, legR };
-  return g;
+function upRP(p){
+  if(!scene||p.username===cu)return;let rp=rps.get(p.username);
+  if(!rp){
+    const grp=makeRobloxBoy({shirt:0x10b981,pants:0x1e293b,hairCol:0x111827,sword:1});
+    const tag=makeSprite(`${p.username} (Lv.${p.level})`,'rgba(0,0,0,.7)','#facc15',4.5);tag.position.y=4.3;grp.add(tag);scene.add(grp);
+    const bt=createBoat();bt.visible=0;scene.add(bt);rps.set(p.username,rp={d:p,g:grp,b:bt,tp:new THREE.Vector3(p.x,p.y,p.z)});
+  }
+  rp.d=p;rp.tp.set(p.x,p.y,p.z);const v=p.sea===pd.sea;rp.g.visible=v;rp.b.visible=v&&p.inBoat;
+}
+function rmRP(u){const r=rps.get(u);if(!r)return;scene.remove(r.g);scene.remove(r.b);rps.delete(u);}
+
+function createBoat(){
+  const b=new THREE.Group(),wt=makeTex(0x78350f,0x451a03,'wood',2);
+  const h=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,8),new THREE.MeshStandardMaterial({map:wt}));
+  const bw=new THREE.Mesh(new THREE.ConeGeometry(2.6,3,4),new THREE.MeshStandardMaterial({map:wt}));bw.rotation.x=Math.PI/2;bw.rotation.y=Math.PI/4;bw.position.z=5;
+  const ms=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,6,8),new THREE.MeshStandardMaterial({color:0x451a03}));ms.position.y=3.3;
+  const sl=new THREE.Mesh(new THREE.BoxGeometry(4,3.4,.15),new THREE.MeshStandardMaterial({color:0xf8fafc}));sl.position.set(0,4,.2);
+  b.add(h,bw,ms,sl);return b;
 }
 
-function createBoatMesh() {
-  const b = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 6.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-  mast.position.y = 2.5;
-  const sail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.15), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-  sail.position.set(0, 3.1, 0.2);
-  b.add(hull, mast, sail);
-  return b;
-}
-
-function loadSea(seaNum) {
-  playerData.sea = seaNum;
-  if (seaGroup) scene.remove(seaGroup);
-  seaGroup = new THREE.Group(); scene.add(seaGroup);
-  enemies = []; npcs = []; currentIslands = [];
-  const sDef = SEAS[seaNum];
-  scene.background = new THREE.Color(sDef.sky);
-  scene.fog = new THREE.Fog(sDef.sky, 90, 320);
-  oceanMesh.material.color.setHex(sDef.ocean);
-
-  sDef.islands.forEach(isl => {
-    currentIslands.push(isl);
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r*1.08, 4, 24), new THREE.MeshStandardMaterial({ color: isl.color }));
-    cyl.position.set(isl.x, isl.y - 1.5, isl.z); seaGroup.add(cyl);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(isl.r+2.2, isl.r+3, 1.4, 24), new THREE.MeshStandardMaterial({ color: isl.sky ? 0xffffff : 0xfde047 }));
-    rim.position.set(isl.x, isl.y - 2.3, isl.z); seaGroup.add(rim);
-
-    if (isl.sky) {
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      pad.position.set(isl.x + isl.r + 6, 0.2, isl.z); seaGroup.add(pad);
-      isl.jumpPad = { x: isl.x + isl.r + 6, z: isl.z };
+function buildBigIsland(isl){
+  const x=isl.x,z=isl.z,y=isl.y,r=isl.r;
+  const wt=makeTex(0x92400e,0x451a03,'wood',3),bt=makeTex(0x94a3b8,0x475569,'brick',4);
+  // Wide Wooden Dock
+  const dk=new THREE.Mesh(new THREE.BoxGeometry(7,.7,16),new THREE.MeshStandardMaterial({map:wt}));dk.position.set(x,y+.2,z+r+6);seaGrp.add(dk);
+  // Perimeter trees / rocks / fortress walls
+  for(let i=0;i<14;i++){
+    const a=(i/14)*Math.PI*2,tx=x+Math.cos(a)*(r*.82),tz=z+Math.sin(a)*(r*.82);
+    if(isl.b==='fort'){
+      const w=new THREE.Mesh(new THREE.BoxGeometry(10,10,5),new THREE.MeshStandardMaterial({map:bt}));w.position.set(tx,y+5,tz);w.rotation.y=-a;seaGrp.add(w);
+    }else if(isl.b==='lava'){
+      const rk=new THREE.Mesh(new THREE.ConeGeometry(5,11,6),new THREE.MeshStandardMaterial({color:0x292524}));rk.position.set(tx,y+5.5,tz);seaGrp.add(rk);
+    }else if(isl.b==='ice'){
+      const cr=new THREE.Mesh(new THREE.ConeGeometry(3.8,10,5),new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x0284c7,transparent:true,opacity:.85}));cr.position.set(tx,y+5,tz);seaGrp.add(cr);
+    }else{
+      const tr=new THREE.Mesh(new THREE.CylinderGeometry(.55,.85,9,8),new THREE.MeshStandardMaterial({color:0x78350f}));tr.position.set(tx,y+4.5,tz);tr.rotation.z=i%2?.15:-.15;
+      const lf=new THREE.Mesh(new THREE.DodecahedronGeometry(4),new THREE.MeshStandardMaterial({color:0x15803d}));lf.position.set(tx+(i%2?-.6:.6),y+9.5,tz);seaGrp.add(tr,lf);
     }
-    for (let i = 0; i < 4; i++) {
-      const ang = (i/4)*Math.PI*2 + isl.x;
-      const tx = isl.x + Math.cos(ang)*(isl.r*0.65), tz = isl.z + Math.sin(ang)*(isl.r*0.65);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5, 1.4), new THREE.MeshStandardMaterial({ color: isl.hub ? 0x64748b : 0x78350f }));
-      p.position.set(tx, isl.y + 3, tz);
-      const top = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3), new THREE.MeshStandardMaterial({ color: isl.hub ? 0xfacc15 : 0x16a34a }));
-      top.position.set(tx, isl.y + 6.2, tz);
-      seaGroup.add(p, top);
+  }
+  // Center Blox Fruits Landmarks
+  if(isl.b==='town'||isl.hub){
+    const hTex=makeTex(0xfef3c7,0xd97706,'brick',2);
+    for(let i=-1;i<=1;i+=2){
+      const hs=new THREE.Mesh(new THREE.BoxGeometry(10,7.5,8),new THREE.MeshStandardMaterial({map:hTex}));hs.position.set(x+i*18,y+4,z+12);
+      const rf=new THREE.Mesh(new THREE.ConeGeometry(7.8,4.5,4),new THREE.MeshStandardMaterial({color:0xb91c1c}));rf.position.set(x+i*18,y+10,z+12);rf.rotation.y=Math.PI/4;
+      seaGrp.add(hs,rf);
     }
-    if (isl.enemy) {
-      addNPC(isl.x - 6, isl.z + 8, isl.y, 0xfacc15, 'quest', `Quest: ${isl.name}`, isl);
-      for (let k = 0; k < isl.count; k++) {
-        const ang = (k/isl.count)*Math.PI*2;
-        addEnemy(isl.enemy, isl.x + Math.cos(ang)*(isl.r*0.45), isl.z + Math.sin(ang)*(isl.r*0.45), isl.y, isl.hp, isl.dmg, isl.xp, isl.eColor, isl.count===1?1.85:1.15);
+    const fnt=new THREE.Mesh(new THREE.CylinderGeometry(5,6,1.6,16),new THREE.MeshStandardMaterial({map:bt}));fnt.position.set(x,y+1,z+18);
+    const fwat=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,.5,16),new THREE.MeshBasicMaterial({color:0x38bdf8}));fwat.position.set(x,y+1.9,z+18);seaGrp.add(fnt,fwat);
+  }
+  if(isl.b==='jungle'){
+    const gt=new THREE.Mesh(new THREE.CylinderGeometry(5,7,22,12),new THREE.MeshStandardMaterial({color:0x78350f}));gt.position.set(x,y+11,z-16);
+    const gc=new THREE.Mesh(new THREE.DodecahedronGeometry(15),new THREE.MeshStandardMaterial({color:0x15803d}));gc.position.set(x,y+24,z-16);seaGrp.add(gt,gc);
+  }
+  if(isl.b==='lava'){
+    const vc=new THREE.Mesh(new THREE.ConeGeometry(16,18,12),new THREE.MeshStandardMaterial({color:0x1c1917}));vc.position.set(x,y+9,z-18);
+    const mg=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,1,12),new THREE.MeshBasicMaterial({color:0xff4500}));mg.position.set(x,y+17.5,z-18);seaGrp.add(vc,mg);
+  }
+  if(isl.b==='colo'){
+    for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;const pl=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.6,12,10),new THREE.MeshStandardMaterial({color:0xfef3c7}));pl.position.set(x+Math.cos(a)*26,y+6,z-12+Math.sin(a)*26);seaGrp.add(pl);}
+  }
+  if(isl.b==='fort'){
+    const kp=new THREE.Mesh(new THREE.BoxGeometry(20,16,14),new THREE.MeshStandardMaterial({map:bt}));kp.position.set(x,y+8,z-22);seaGrp.add(kp);
+  }
+}
+
+function loadSea(num){
+  pd.sea=num;if(seaGrp)scene.remove(seaGrp);seaGrp=new THREE.Group();scene.add(seaGrp);
+  enemies=[];npcs=[];curIsl=[];const s=SEAS[num];
+  scene.background=new THREE.Color(s.sky);scene.fog=new THREE.Fog(s.fog,160,620);ocean.material.color.setHex(s.ocean);
+
+  s.islands.forEach(isl=>{
+    curIsl.push(isl);
+    const cyl=new THREE.Mesh(new THREE.CylinderGeometry(isl.r,isl.r*1.08,5,28),new THREE.MeshStandardMaterial({map:makeTex(isl.col,isl.col,'stud',14)}));
+    cyl.position.set(isl.x,isl.y-2,isl.z);seaGrp.add(cyl);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(isl.r+4,isl.r+6,2.2,28),new THREE.MeshStandardMaterial({map:makeTex(isl.sky?0xffffff:0xfde047,0xfacc15,'stud',14)}));
+    rim.position.set(isl.x,isl.y-3.2,isl.z);seaGrp.add(rim);
+    if(isl.sky){const p=new THREE.Mesh(new THREE.CylinderGeometry(6,7.5,1.2,16),new THREE.MeshBasicMaterial({color:0x38bdf8}));p.position.set(isl.x+isl.r+11,.2,isl.z);seaGrp.add(p);isl.pad={x:isl.x+isl.r+11,z:isl.z};}
+    buildBigIsland(isl);
+
+    if(isl.en){
+      addNPC(isl.x-10,isl.z+isl.r*.48,isl.y,{shirt:0x2563eb,pants:0x1e293b,hat:'bandana',cape:0xfacc15},'quest','! QUEST MASTER',0xfacc15,isl);
+      for(let k=0;k<isl.cnt;k++){
+        const a=(k/isl.cnt)*Math.PI*2,boss=isl.cnt===1||isl.en.includes('King')||isl.en.includes('God')||isl.en.includes('Boss');
+        const hat=isl.en.includes('King')?'crown':isl.en.includes('Thunder')?'thunder':isl.en.includes('Bandit')?'bandana':'';
+        addEn(isl.en,isl.x+Math.cos(a)*(isl.r*.38),isl.z-10+Math.sin(a)*(isl.r*.35),isl.y,isl.hp,isl.dmg,isl.xp,isl.ec,boss?1.55:1.08,hat);
       }
     }
-    if (isl.hub || isl.id === 's1_starter') {
-      addNPC(isl.x + 6, isl.z + 8, isl.y, 0xa855f7, 'shop', 'Fruit Gacha & Shop');
-      addNPC(isl.x, isl.z + 11, isl.y, 0x22c55e, 'trade', 'Trading Post (Live + NPC)');
-      addNPC(isl.x - 10, isl.z + 12, isl.y, 0x0ea5e9, 'sea', 'Sea Captain (1st/2nd/3rd Sea)');
+    if(isl.hub||isl.id==='s1_0'){
+      const nz=isl.z+isl.r*.52;
+      addNPC(isl.x+10,nz,isl.y,{shirt:0x4c1d95,pants:0x1e1b4b,hat:'dealer',cape:0x7c3aed,holdFruit:1},'shop','🍇 FRUIT DEALER',0xc084fc);
+      addNPC(isl.x,nz+5,isl.y,{shirt:0x15803d,pants:0x1e293b,hairCol:0xfacc15},'trade','🤝 TRADING POST',0x4ade80);
+      addNPC(isl.x-18,nz+3,isl.y,{shirt:0x1e3a8a,pants:0x0f172a,hat:'captain',cape:0x1d4ed8},'sea','⚓ SEA CAPTAIN',0x38bdf8);
     }
   });
-  const start = sDef.islands[0];
-  playerPos.set(start.x, start.y + 2, start.z + 12);
-  inBoat = false; boatMesh.visible = false; updateHUD();
+  const st=s.islands[0];pPos.set(st.x,st.y+2,st.z+st.r*.68);inBoat=0;boat.visible=0;updHUD();
 }
 
-function addNPC(x, z, y, color, role, label, islandRef = null) {
-  const mesh = createBlockyCharacter(color, 0x1e293b, 0xfef08a, 1.1);
-  mesh.position.set(x, y + 0.5, z); seaGroup.add(mesh);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.8, 20), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI/2; ring.position.set(x, y + 0.55, z); seaGroup.add(ring);
-  npcs.push({ mesh, x, z, y, role, label, islandRef });
+function addNPC(x,z,y,rig,role,lbl,col,isl=null){
+  const m=makeRobloxBoy({...rig,s:1.15});m.position.set(x,y+.5,z);seaGrp.add(m);
+  const sp=makeSprite(lbl,'rgba(10,15,30,.85)','#'+col.toString(16).padStart(6,'0'),5.2);sp.position.y=4.6;m.add(sp);
+  const rg=new THREE.Mesh(new THREE.RingGeometry(1.8,2.3,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.set(x,y+.54,z);seaGrp.add(rg);
+  npcs.push({m,x,z,y,role,lbl,isl});
+}
+function addEn(type,x,z,y,mhp,dmg,xp,ec,sc,hat){
+  const m=makeRobloxBoy({shirt:ec,pants:0x111827,skin:0xf3b49b,evil:1,hat,sword:1,cape:sc>1.3?ec:0,s:sc});
+  m.position.set(x,y+.5,z);seaGrp.add(m);
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.34),new THREE.MeshBasicMaterial({color:0x111827,side:THREE.DoubleSide}));bg.position.y=3.9*sc;
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.25),new THREE.MeshBasicMaterial({color:0xef4444,side:THREE.DoubleSide}));fl.position.z=.02;bg.add(fl);m.add(bg);
+  const nm=makeSprite(type,'rgba(0,0,0,.65)','#fca5a5',4.2);nm.position.y=4.5*sc;m.add(nm);
+  enemies.push({type,m,hx:x,hz:z,hy:y,hp:mhp,mhp,dmg,xp,sc,bg,fl,dead:0,rt:0,ac:0});
 }
 
-function addEnemy(type, x, z, y, maxHP, dmg, xpReward, shirtColor, scale) {
-  const mesh = createBlockyCharacter(shirtColor, 0x111827, 0xfca5a5, scale);
-  mesh.position.set(x, y + 0.5, z); seaGroup.add(mesh);
-  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.3), new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide }));
-  hpBg.position.y = 3.7 * scale;
-  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
-  hpFill.position.z = 0.02; hpBg.add(hpFill); mesh.add(hpBg);
-  enemies.push({ type, mesh, homeX:x, homeZ:z, homeY:y, hp:maxHP, maxHP, dmg, xpReward, scale, hpBg, hpFill, dead:false, respawnTimer:0, atkCooldown:0 });
+function init(){
+  initDone=1;const cv=document.getElementById('game-canvas');
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1100);
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setSize(innerWidth,innerHeight);
+  scene.add(new THREE.AmbientLight(0xffffff,.82));
+  const sun=new THREE.DirectionalLight(0xfffbeb,.88);sun.position.set(90,150,70);scene.add(sun);
+  const sunB=new THREE.Mesh(new THREE.SphereGeometry(20,16,16),new THREE.MeshBasicMaterial({color:0xfef08a}));sunB.position.set(220,180,-260);scene.add(sunB);
+  for(let i=0;i<24;i++){const cl=new THREE.Mesh(new THREE.BoxGeometry(ri(22,42),5,ri(14,26)),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72}));cl.position.set(ri(-450,450),ri(65,105),ri(-450,450));scene.add(cl);}
+  const wt=makeTex(0x0284c7,0x38bdf8,'water',64);
+  ocean=new THREE.Mesh(new THREE.PlaneGeometry(2800,2800),new THREE.MeshStandardMaterial({map:wt,roughness:.25}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.5;scene.add(ocean);
+  pGrp=makeRobloxBoy({shirt:0x2563eb,inner:0xf8fafc,pants:0x1e3a8a,shoe:0xef4444,hat:'straw',cape:0x991b1b,sword:1,s:1});
+  scene.add(pGrp);boat=createBoat();boat.visible=0;scene.add(boat);
+  loadSea(pd.sea||1);setupIn();anim();
 }
 
-function initGame() {
-  gameInitialized = true;
-  const canvas = document.getElementById('game-canvas');
-  scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-  const sun = new THREE.DirectionalLight(0xfffbeb, 0.85); sun.position.set(50, 90, 40); scene.add(sun);
-  oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
-  oceanMesh.rotation.x = -Math.PI/2; oceanMesh.position.y = -0.5; scene.add(oceanMesh);
-
-  playerGroup = createBlockyCharacter(0x2563eb, 0x1e293b, 0xfde68a, 1);
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-  hat.position.y = 3.22; playerGroup.add(hat); scene.add(playerGroup);
-
-  boatMesh = createBoatMesh(); boatMesh.visible = false; scene.add(boatMesh);
-  loadSea(playerData.sea || 1);
-  setupInputs();
-  animate();
-}
-
-function setupInputs() {
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+function setupIn(){
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+  addEventListener('keydown',e=>{
+    keys[e.code]=1;if(paused)return;
+    if(e.code==='Space'&&jumps>0){pVel.y=16;onG=0;jumps--;}
+    if(e.code==='ShiftLeft'||e.code==='ShiftRight'){const f=new THREE.Vector3(-Math.sin(cYaw),0,-Math.cos(cYaw));pPos.addScaledVector(f,9);burst(pPos,0x38bdf8,8);}
+    if(e.code==='KeyB'){inBoat=!inBoat;boat.visible=inBoat;if(inBoat)pPos.y=Math.max(pPos.y,.5);}
+    if(e.code==='KeyZ')useSkill(0);if(e.code==='KeyX')useSkill(1);if(e.code==='KeyC')useSkill(2);
+    if(e.code==='KeyF')talkNPC();if(e.code==='KeyM')openMap();
   });
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true; if (paused) return;
-    if (e.code === 'Space' && jumpsLeft > 0) { playerVel.y = 15; onGround = false; jumpsLeft--; }
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
-      playerPos.addScaledVector(fwd, 6); spawnBurst(playerPos, 0x38bdf8, 8);
-    }
-    if (e.code === 'KeyB') { inBoat = !inBoat; boatMesh.visible = inBoat; if (inBoat) playerPos.y = Math.max(playerPos.y, 0.5); }
-    if (e.code === 'KeyZ') useSkill(0);
-    if (e.code === 'KeyX') useSkill(1);
-    if (e.code === 'KeyC') useSkill(2);
-    if (e.code === 'KeyF') tryInteractNPC();
-    if (e.code === 'KeyM') openMapModal();
-  });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
-  const canvas = document.getElementById('game-canvas');
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('mousedown', e => {
-    if (paused) return;
-    if (e.button === 2) { isRightDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY; }
-    else if (e.button === 0) performMelee();
-  });
-  window.addEventListener('mouseup', e => { if (e.button === 2) isRightDragging = false; });
-  window.addEventListener('mousemove', e => {
-    if (!isRightDragging) return;
-    camYaw -= (e.clientX - lastMouseX) * 0.006;
-    camPitch = Math.max(0.15, Math.min(1.1, camPitch + (e.clientY - lastMouseY) * 0.005));
-    lastMouseX = e.clientX; lastMouseY = e.clientY;
-  });
+  addEventListener('keyup',e=>keys[e.code]=0);
+  const cv=document.getElementById('game-canvas');cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('mousedown',e=>{if(paused)return;if(e.button===2){drag=1;lx=e.clientX;ly=e.clientY;}else if(e.button===0)melee();});
+  addEventListener('mouseup',e=>{if(e.button===2)drag=0;});
+  addEventListener('mousemove',e=>{if(!drag)return;cYaw-=(e.clientX-lx)*.006;cPit=Math.max(.15,Math.min(1.1,cPit+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY;});
 }
 
-function sendVFX(pos, color) {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'vfx', vfx: { x: pos.x, y: pos.y, z: pos.z, color } }));
+function showDmg(pos,val){
+  const v=pos.clone().add(new THREE.Vector3(0,2.5,0)).project(camera);if(v.z>1)return;
+  const el=document.createElement('div');el.className='dmg';el.textContent='-'+val;
+  el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+  document.getElementById('dmg-layer').appendChild(el);setTimeout(()=>el.remove(),750);
+}
+function melee(){
+  if(mCd>0||paused)return;mCd=.32;swing=.22;
+  const dmg=18+pd.level*12,f=new THREE.Vector3(Math.sin(pYaw),0,Math.cos(pYaw)),hc=pPos.clone().addScaledVector(f,2.8);
+  const arc=new THREE.Mesh(new THREE.RingGeometry(1.8,2.6,16,1,0,Math.PI),new THREE.MeshBasicMaterial({color:0x38bdf8,side:THREE.DoubleSide}));
+  arc.position.copy(pPos).add(new THREE.Vector3(0,1.6,0));arc.rotation.x=Math.PI/2;arc.rotation.z=-pYaw;scene.add(arc);
+  setTimeout(()=>scene.remove(arc),130);
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'vfx',vfx:{x:hc.x,y:hc.y+1.5,z:hc.z,color:0x38bdf8}}));
+  enemies.forEach(en=>{if(!en.dead&&en.m.position.distanceTo(hc)<4.6*en.sc)hitEn(en,dmg);});
+}
+function useSkill(i){
+  if(paused)return;if(!pd.equippedFruit)return toast('Buy & equip a Blox Fruit first!');
+  if(cds[i]>0)return;const fr=FRUITS[pd.equippedFruit],sk=fr.s[i];cds[i]=sk.cd;
+  const dmg=Math.round(sk.d+pd.level*18),dir=new THREE.Vector3(-Math.sin(cYaw),0,-Math.cos(cYaw)).normalize();
+  pYaw=Math.atan2(dir.x,dir.z);swing=.3;
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'vfx',vfx:{x:pPos.x,y:pPos.y+1.5,z:pPos.z,color:fr.c}}));
+  if(sk.t==='p'){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(1.2,12,12),new THREE.MeshBasicMaterial({color:fr.c}));
+    b.position.copy(pPos).add(new THREE.Vector3(0,1.8,0)).addScaledVector(dir,1.5);scene.add(b);
+    projs.push({m:b,v:dir.multiplyScalar(48),dmg,aoe:sk.a,col:fr.c,life:1.2});
+  }else if(sk.t==='a'){
+    const rg=new THREE.Mesh(new THREE.SphereGeometry(sk.a,14,14),new THREE.MeshBasicMaterial({color:fr.c,wireframe:true}));
+    rg.position.copy(pPos).add(new THREE.Vector3(0,1,0));scene.add(rg);setTimeout(()=>scene.remove(rg),260);
+    burst(pPos,fr.c,20);enemies.forEach(en=>{if(!en.dead&&en.m.position.distanceTo(pPos)<=sk.a+2)hitEn(en,dmg);});
+  }else{
+    const tg=pPos.clone().addScaledVector(dir,12),mt=new THREE.Mesh(new THREE.DodecahedronGeometry(3.2),new THREE.MeshBasicMaterial({color:fr.c}));
+    mt.position.set(tg.x,pPos.y+24,tg.z);scene.add(mt);projs.push({m:mt,v:new THREE.Vector3(0,-42,0),dmg,aoe:sk.a,col:fr.c,life:1,met:1,fy:pPos.y});
   }
 }
-
-function performMelee() {
-  if (meleeCooldown > 0 || paused) return;
-  meleeCooldown = 0.35; swingTimer = 0.2;
-  const dmg = 16 + playerData.level * 12;
-  const forward = new THREE.Vector3(Math.sin(playerYaw), 0, Math.cos(playerYaw));
-  const hitCenter = playerPos.clone().addScaledVector(forward, 2.8);
-  spawnBurst(hitCenter.clone().add(new THREE.Vector3(0,1.5,0)), 0xffffff, 6);
-  sendVFX(hitCenter, 0xffffff);
-  enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(hitCenter) < 4.2*en.scale) damageEnemy(en, dmg); });
+function hitEn(en,dmg){
+  en.hp-=dmg;showDmg(en.m.position,dmg);burst(en.m.position.clone().add(new THREE.Vector3(0,2,0)),0xfacc15,6);
+  const r=Math.max(0,en.hp/en.mhp);en.fl.scale.x=Math.max(.001,r);en.fl.position.x=-(1-r)*1.25;
+  if(en.hp<=0){en.dead=1;en.rt=5;en.m.visible=0;onDefeat(en);}
 }
-
-function useSkill(idx) {
-  if (paused) return;
-  if (!playerData.equippedFruit) return showToast('Buy & equip a Blox Fruit first!');
-  if (skillCooldowns[idx] > 0) return;
-  const fruit = FRUITS[playerData.equippedFruit], sk = fruit.skills[idx];
-  skillCooldowns[idx] = sk.cd;
-  const dmg = Math.round(sk.dmg + playerData.level * 18);
-  const dir = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
-  playerYaw = Math.atan2(dir.x, dir.z); swingTimer = 0.3;
-  sendVFX(playerPos, fruit.color);
-
-  if (sk.type === 'proj') {
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 12), new THREE.MeshBasicMaterial({ color: fruit.color }));
-    ball.position.copy(playerPos).add(new THREE.Vector3(0,1.8,0)).addScaledVector(dir, 1.5);
-    scene.add(ball);
-    projectiles.push({ mesh: ball, vel: dir.multiplyScalar(42), dmg, aoe: sk.aoe, color: fruit.color, life: 1.2 });
-  } else if (sk.type === 'aoe') {
-    const ring = new THREE.Mesh(new THREE.SphereGeometry(sk.aoe, 14, 14), new THREE.MeshBasicMaterial({ color: fruit.color, wireframe: true }));
-    ring.position.copy(playerPos).add(new THREE.Vector3(0,1,0));
-    scene.add(ring); setTimeout(() => scene.remove(ring), 260);
-    spawnBurst(playerPos, fruit.color, 18);
-    enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(playerPos) <= sk.aoe + 2) damageEnemy(en, dmg); });
-  } else {
-    const target = playerPos.clone().addScaledVector(dir, 10);
-    const meteor = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8), new THREE.MeshBasicMaterial({ color: fruit.color }));
-    meteor.position.set(target.x, playerPos.y + 22, target.z); scene.add(meteor);
-    projectiles.push({ mesh: meteor, vel: new THREE.Vector3(0,-38,0), dmg, aoe: sk.aoe, color: fruit.color, life: 1.0, isMeteor: true, floorY: playerPos.y });
+const xpNeed=l=>80+(l-1)*40,tierLvl=l=>l<5?1:l<10?2:l<15?3:l<24?4:l<34?5:6;
+function onDefeat(en){
+  toast(`+${en.xp} XP`);pd.xp+=en.xp;
+  if(pd.activeQuest&&pd.activeQuest.target===en.type){
+    const q=pd.activeQuest;q.progress=Math.min(q.count,q.progress+1);
+    if(q.progress>=q.count)askQuiz(q.tier,`QUEST: ${q.title} — Win $${q.cash}!`,()=>{pd.cash+=q.cash;pd.activeQuest=null;toast(`💰 +$${q.cash}!`);},()=>{pd.activeQuest.progress=0;toast('❌ Wrong! $0 & quest reset!');});
   }
+  const nd=xpNeed(pd.level);
+  if(pd.xp>=nd&&!paused)askQuiz(tierLvl(pd.level),`⬆️ LEVEL UP (Lv.${pd.level} → Lv.${pd.level+1})`,()=>{pd.xp-=nd;pd.level++;maxHp=100+(pd.level-1)*35;hp=maxHp;toast('🎉 LEVEL '+pd.level+'!');},()=>{pd.xp=Math.floor(nd*.75);toast('Defeat 1 more enemy to retry Level Up!');});
+  updHUD();
 }
+function burst(pos,col,n){for(let i=0;i<n;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32),new THREE.MeshBasicMaterial({color:col}));p.position.copy(pos);scene.add(p);vfx.push({m:p,v:new THREE.Vector3((Math.random()-.5)*12,Math.random()*10,(Math.random()-.5)*12),life:.4});}}
 
-function damageEnemy(en, dmg) {
-  en.hp -= dmg;
-  spawnBurst(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)), 0xfacc15, 7);
-  const ratio = Math.max(0, en.hp / en.maxHP);
-  en.hpFill.scale.x = Math.max(0.001, ratio); en.hpFill.position.x = -(1 - ratio)*1.1;
-  if (en.hp <= 0) { en.dead = true; en.respawnTimer = 5; en.mesh.visible = false; onEnemyDefeated(en); }
+function nearNPC(){let b=null,bd=8;for(const n of npcs){const d=Math.hypot(pPos.x-n.x,pPos.z-n.z);if(d<bd&&Math.abs(pPos.y-n.y)<6){bd=d;b=n;}}return b;}
+function talkNPC(){const n=nearNPC();if(!n)return;if(n.role==='quest')openQ(n.isl);if(n.role==='shop')openShop();if(n.role==='trade')openTr();if(n.role==='sea')openSea();}
+function openQ(isl){
+  paused=1;document.getElementById('qmt').textContent='📜 '+isl.n+' Quest';
+  const l=document.getElementById('qlist'),lk=pd.level<isl.req;
+  l.innerHTML=`<div class="card"><div><h4>Defeat ${isl.en}s ($${isl.cash})</h4><p>Count: ${isl.cnt} • Tier ${isl.tier} Q • Req Lv.${isl.req}</p></div><button class="btn ${lk?'bgr':'bg'}" ${lk?'disabled':''}>${lk?'Lv.'+isl.req:'Accept'}</button></div>`;
+  l.querySelector('button').onclick=()=>{pd.activeQuest={title:isl.n,target:isl.en,count:isl.cnt,progress:0,cash:isl.cash,tier:isl.tier};cm('quest-modal');updHUD();saveAcc();};
+  document.getElementById('quest-modal').style.display='flex';
 }
+function openShop(){
+  paused=1;const l=document.getElementById('slist');l.innerHTML='';
+  Object.keys(FRUITS).forEach(k=>{const f=FRUITS[k],ow=pd.inventory.includes(k),c=document.createElement('div');c.className='card';c.innerHTML=`<div><h4>${f.n} (${f.r})</h4><p>${f.s.map(x=>x.n).join(', ')}</p></div><button class="btn ${ow?'bgr':'bg'}">${ow?'Owned':'$'+f.p}</button>`;c.querySelector('button').onclick=()=>{if(ow||pd.cash<f.p)return toast(ow?'Owned':'Need Cash!');pd.cash-=f.p;pd.inventory.push(k);pd.equippedFruit=k;saveAcc();updHUD();openShop();};l.appendChild(c);});
+  document.getElementById('shop-modal').style.display='flex';
+}
+function rollGacha(){if(pd.cash<300)return toast('Need $300!');pd.cash-=300;const ks=Object.keys(FRUITS),r=ks[ri(0,ks.length-1)];if(!pd.inventory.includes(r))pd.inventory.push(r);pd.equippedFruit=r;saveAcc();updHUD();openShop();toast('🎲 Rolled '+FRUITS[r].n);}
+function openInv(){
+  paused=1;const l=document.getElementById('ilist');l.innerHTML=pd.inventory.length?'':'<p style="color:#94a3b8">No fruits yet!</p>';
+  pd.inventory.forEach(k=>{const f=FRUITS[k],eq=pd.equippedFruit===k,c=document.createElement('div');c.className='card';c.innerHTML=`<div><h4>${f.n}</h4><p>${f.r}</p></div><button class="btn ${eq?'ba':'bg'}">${eq?'Equipped':'Equip'}</button>`;c.querySelector('button').onclick=()=>{pd.equippedFruit=k;saveAcc();updHUD();openInv();};l.appendChild(c);});
+  document.getElementById('inv-modal').style.display='flex';
+}
+function openTr(){
+  paused=1;const ts=document.getElementById('ttgt');ts.innerHTML=rps.size?'':'<option value="">No players online</option>';
+  rps.forEach((_,u)=>ts.innerHTML+=`<option value="${u}">${u}</option>`);
+  const of=document.getElementById('tof');of.innerHTML='<option value="">None</option>';pd.inventory.forEach(f=>of.innerHTML+=`<option value="${f}">${FRUITS[f].n}</option>`);
+  const wf=document.getElementById('twf');wf.innerHTML='<option value="">None</option>';Object.keys(FRUITS).forEach(f=>wf.innerHTML+=`<option value="${f}">${FRUITS[f].n}</option>`);
+  const l=document.getElementById('tlist');l.innerHTML='';
+  NPCTR.forEach(t=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<div><h4>🏴‍☠️ ${t.tr}</h4><p>${t.lbl}</p></div><button class="btn bg">Trade</button>`;c.querySelector('button').onclick=()=>{if(t.wf&&!pd.inventory.includes(t.wf))return toast('Need '+FRUITS[t.wf].n);const cost=(t.wc||0)+(t.ec||0);if(pd.cash<cost)return toast('Need $'+cost);applyTr(t.wf,cost,t.gf,t.gc||0);toast('🤝 Traded with '+t.tr);};l.appendChild(c);});
+  document.getElementById('trade-modal').style.display='flex';
+}
+function sendTrade(){const to=document.getElementById('ttgt').value;if(!to)return toast('No player selected');const of=document.getElementById('tof').value||null,oc=Math.max(0,+document.getElementById('toc').value||0),wf=document.getElementById('twf').value||null,wc=Math.max(0,+document.getElementById('twc').value||0);if(oc>pd.cash)return toast('Not enough Cash');ws.send(JSON.stringify({type:'trade_offer',to,offerFruit:of,offerCash:oc,wantFruit:wf,wantCash:wc}));toast('📤 Sent offer to '+to);cm('trade-modal');}
+let incT=null;
+function showInc(m){incT=m;document.getElementById('inctxt').innerHTML=`<b>${m.from}</b> offers <b>${m.offerFruit?FRUITS[m.offerFruit].n:''} ${m.offerCash?'$'+m.offerCash:''}</b> for your <b>${m.wantFruit?FRUITS[m.wantFruit].n:''} ${m.wantCash?'$'+m.wantCash:''}</b>.`;document.getElementById('inc-modal').style.display='flex';}
+function accTrade(){const m=incT;if(m.wantFruit&&!pd.inventory.includes(m.wantFruit))return toast('Missing fruit');if(pd.cash<(m.wantCash||0))return toast('Missing cash');applyTr(m.wantFruit,m.wantCash||0,m.offerFruit,m.offerCash||0);ws.send(JSON.stringify({type:'trade_accept',to:m.from,offerFruit:m.offerFruit,offerCash:m.offerCash,wantFruit:m.wantFruit,wantCash:m.wantCash}));cm('inc-modal');toast('🤝 Trade complete!');}
+function applyTr(gf,gc,rf,rc){pd.cash=pd.cash-(gc||0)+(rc||0);if(gf){pd.inventory=pd.inventory.filter(x=>x!==gf);if(pd.equippedFruit===gf)pd.equippedFruit=pd.inventory[0]||null;}if(rf&&!pd.inventory.includes(rf)){pd.inventory.push(rf);pd.equippedFruit=rf;}saveAcc();updHUD();}
+function openSea(){
+  paused=1;const l=document.getElementById('sealist');l.innerHTML='';
+  [{n:1,t:'1st Sea (13 Islands)',r:1},{n:2,t:'2nd Sea (9 Islands)',r:15},{n:3,t:'3rd Sea (8 Islands)',r:30}].forEach(s=>{const ok=pd.level>=s.r,cur=pd.sea===s.n,c=document.createElement('div');c.className='card';c.innerHTML=`<div><h4>${s.t}</h4><p>Unlock Lv.${s.r}</p></div><button class="btn ${cur?'ba':ok?'bg':'bgr'}" ${!ok?'disabled':''}>${cur?'Here':ok?'Sail':'Locked'}</button>`;c.querySelector('button').onclick=()=>{if(!ok||cur)return;cm('sea-modal');loadSea(s.n);saveAcc();};l.appendChild(c);});
+  document.getElementById('sea-modal').style.display='flex';
+}
+function openMap(){
+  paused=1;const s=SEAS[pd.sea||1];document.getElementById('mtitle').textContent='🗺️ '+s.name;const l=document.getElementById('mlist');l.innerHTML='';
+  s.islands.forEach(i=>{const ok=pd.level>=i.req,c=document.createElement('div');c.className='card';c.innerHTML=`<div><h4>${i.n} (Lv.${i.req}+)</h4><p>${i.en?i.en+' • $'+i.cash:'Safe Hub'}</p></div><button class="btn ${ok?'bt':'bgr'}" ${!ok?'disabled':''}>${ok?'Sail':'Lv.'+i.req}</button>`;c.querySelector('button').onclick=()=>{pPos.set(i.x,i.y+2,i.z+i.r*.68);inBoat=0;boat.visible=0;cm('map-modal');};l.appendChild(c);});
+  document.getElementById('map-modal').style.display='flex';
+}
+function cm(id){document.getElementById(id).style.display='none';paused=0;}
 
-function xpNeededFor(lvl) { return 80 + (lvl - 1) * 40; }
-function tierForLevel(lvl) { return lvl < 5 ? 1 : lvl < 10 ? 2 : lvl < 15 ? 3 : lvl < 24 ? 4 : lvl < 34 ? 5 : 6; }
+function updHUD(){
+  if(!pd)return;document.getElementById('pn').textContent=cu;document.getElementById('lv').textContent=pd.level;document.getElementById('ca').textContent=pd.cash;
+  document.getElementById('fr').textContent=pd.equippedFruit?FRUITS[pd.equippedFruit].n:'No Fruit';
+  maxHp=100+(pd.level-1)*35;document.getElementById('hp-f').style.width=Math.max(0,hp/maxHp*100)+'%';document.getElementById('hp-l').textContent=`HP ${Math.ceil(hp)}/${maxHp}`;
+  const nd=xpNeed(pd.level);document.getElementById('xp-f').style.width=Math.min(100,pd.xp/nd*100)+'%';document.getElementById('xp-l').textContent=`XP ${pd.xp}/${nd}`;
+  if(pd.equippedFruit)FRUITS[pd.equippedFruit].s.forEach((sk,i)=>{const k=['z','x','c'][i];document.getElementById('i'+k).textContent=sk.i;document.getElementById('n'+k).textContent=sk.n;});
+  const qt=document.getElementById('qt'),qd=document.getElementById('qd');
+  if(pd.activeQuest){qt.textContent=`📜 ${pd.activeQuest.title} ($${pd.activeQuest.cash})`;qd.textContent=`${pd.activeQuest.target}: ${pd.activeQuest.progress}/${pd.activeQuest.count}`;}
+  else{qt.textContent='No Active Quest';qd.textContent='Talk to a Quest Master (F) for Cash!';}
+}
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),3000);}
 
-function onEnemyDefeated(en) {
-  showToast(`Defeated ${en.type}! +${en.xpReward} XP`);
-  playerData.xp += en.xpReward;
-  if (playerData.activeQuest && playerData.activeQuest.target === en.type) {
-    const q = playerData.activeQuest;
-    q.progress = Math.min(q.count, q.progress + 1);
-    if (q.progress >= q.count) {
-      triggerQuiz('quest', q.tier, `QUEST COMPLETE: ${q.title} — Answer to win $${q.cash}!`,
-        () => { playerData.cash += q.cash; playerData.activeQuest = null; showToast(`💰 Quest Passed! +$${q.cash} Cash!`); },
-        () => { playerData.activeQuest.progress = 0; showToast('❌ Wrong answer! $0 earned & quest restarted!'); }
-      );
-    }
+let lt=performance.now();
+function anim(){
+  requestAnimationFrame(anim);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;
+  if(!paused){updP(dt);updRP();updEn(dt);updPr(dt);updVfx(dt);}
+  renderer.render(scene,camera);
+}
+function updRP(){rps.forEach(r=>{r.g.position.lerp(r.tp,.25);r.g.rotation.y=r.d.yaw||0;r.b.position.set(r.g.position.x,0,r.g.position.z);r.b.rotation.y=r.d.yaw||0;r.g.userData.limbs.armR.rotation.x=r.d.swinging?-1.8:0;});}
+function updP(dt){
+  if(keys['ArrowLeft'])cYaw+=2.2*dt;if(keys['ArrowRight'])cYaw-=2.2*dt;mCd=Math.max(0,mCd-dt);swing=Math.max(0,swing-dt);
+  ['z','x','c'].forEach((k,i)=>{cds[i]=Math.max(0,cds[i]-dt);const o=document.getElementById('c'+k);o.style.display=cds[i]>0?'flex':'none';if(cds[i]>0)o.textContent=cds[i].toFixed(1);});
+  let mx=0,mz=0;if(keys['KeyW'])mz--;if(keys['KeyS'])mz++;if(keys['KeyA'])mx--;if(keys['KeyD'])mx++;
+  const mv=mx||mz;if(mv){const a=Math.atan2(mx,mz)+cYaw,sp=inBoat?48:20;pPos.x+=Math.sin(a)*sp*dt;pPos.z+=Math.cos(a)*sp*dt;pYaw=a;}
+  let gy=-.35,nm='Open Ocean';
+  for(const i of curIsl){
+    if(i.pad&&Math.hypot(pPos.x-i.pad.x,pPos.z-i.pad.z)<7){pVel.y=30;onG=0;toast('💨 Knock-Up Stream!');}
+    if(Math.hypot(pPos.x-i.x,pPos.z-i.z)<=i.r+4){gy=i.y+.5;nm=i.n;}
   }
-  const needed = xpNeededFor(playerData.level);
-  if (playerData.xp >= needed && !paused) {
-    triggerQuiz('levelup', tierForLevel(playerData.level), `⬆️ LEVEL UP GATE (Lv.${playerData.level} → Lv.${playerData.level + 1})`,
-      () => { playerData.xp -= needed; playerData.level++; playerMaxHP = 100 + (playerData.level-1)*35; playerHP = playerMaxHP; showToast(`🎉 LEVEL UP! Lv.${playerData.level}!`); },
-      () => { playerData.xp = Math.floor(needed * 0.75); showToast('📚 Defeat 1 more enemy to retry Level Up!'); }
-    );
-  }
-  updateHUD();
+  document.getElementById('loc').textContent=`🌊 ${SEAS[pd.sea].name} • ${nm} ${inBoat?'⛵':''}`;
+  if(inBoat){pPos.y=Math.max(gy,.25);pVel.y=0;jumps=2;boat.position.set(pPos.x,0,pPos.z);boat.rotation.y=pYaw;}
+  else{pVel.y-=35*dt;pPos.y+=pVel.y*dt;if(pPos.y<=gy){pPos.y=gy;pVel.y=0;onG=1;jumps=2;}}
+  pGrp.position.copy(pPos);pGrp.rotation.y=pYaw;
+  const l=pGrp.userData.limbs,t=performance.now()*.014;
+  if(mv&&!inBoat){l.legL.rotation.x=Math.sin(t)*.6;l.legR.rotation.x=-Math.sin(t)*.6;l.armL.rotation.x=-Math.sin(t)*.5;l.armR.rotation.x=swing>0?-1.8:Math.sin(t)*.5;}
+  else{l.legL.rotation.x=l.legR.rotation.x=l.armL.rotation.x=0;l.armR.rotation.x=swing>0?-1.8:0;}
+  if(hp<maxHp){hp=Math.min(maxHp,hp+maxHp*.03*dt);document.getElementById('hp-f').style.width=(hp/maxHp*100)+'%';document.getElementById('hp-l').textContent=`HP ${Math.ceil(hp)}/${maxHp}`;}
+  const n=nearNPC(),pr=document.getElementById('prompt');pr.style.display=n?'block':'none';if(n)pr.textContent='Press [F] — '+n.lbl;
+  const cd=inBoat?22:16;camera.position.set(pPos.x+Math.sin(cYaw)*Math.cos(cPit)*cd,pPos.y+2.5+Math.sin(cPit)*cd,pPos.z+Math.cos(cYaw)*Math.cos(cPit)*cd);
+  camera.lookAt(pPos.x,pPos.y+2,pPos.z);
 }
-
-function spawnBurst(pos, color, count) {
-  for (let i = 0; i < count; i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.3), new THREE.MeshBasicMaterial({ color }));
-    p.position.copy(pos); scene.add(p);
-    vfxParticles.push({ mesh:p, vel:new THREE.Vector3((Math.random()-0.5)*11, Math.random()*9, (Math.random()-0.5)*11), life:0.42 });
-  }
-}
-
-/* =========================================================
-   NPCs, LIVE TRADING, MAPS
-========================================================= */
-function getNearestNPC() {
-  let best = null, bestD = 6;
-  for (const n of npcs) {
-    const d = Math.hypot(playerPos.x - n.x, playerPos.z - n.z);
-    if (d < bestD && Math.abs(playerPos.y - n.y) < 6) { bestD = d; best = n; }
-  }
-  return best;
-}
-function tryInteractNPC() {
-  const n = getNearestNPC(); if (!n) return;
-  if (n.role === 'quest') openQuestModal(n.islandRef);
-  if (n.role === 'shop') openShopModal();
-  if (n.role === 'trade') openTradeModal();
-  if (n.role === 'sea') openSeaModal();
-}
-
-function openQuestModal(isl) {
-  paused = true;
-  document.getElementById('quest-modal-title').textContent = `📜 ${isl.name} Quest Master`;
-  const list = document.getElementById('quest-list'); list.innerHTML = '';
-  const locked = playerData.level < isl.reqLvl;
-  const card = document.createElement('div'); card.className = 'item-card';
-  card.innerHTML = `<div><h4>Defeat ${isl.enemy}s <span style="color:#4ade80;">($${isl.cash})</span></h4><p>Defeat ${isl.count} ${isl.enemy}(s) • Tier ${isl.tier} Math/ELA • Req Lv.${isl.reqLvl}</p></div><button class="btn ${locked?'btn-gray':'btn-green'}" ${locked?'disabled':''}>${locked?'Lv.'+isl.reqLvl:'Accept'}</button>`;
-  card.querySelector('button').onclick = () => {
-    playerData.activeQuest = { title:`${isl.name}: ${isl.enemy}`, target:isl.enemy, count:isl.count, progress:0, cash:isl.cash, tier:isl.tier };
-    closeModal('quest-modal'); updateHUD(); saveAccount(false); showToast(`Quest Accepted: ${isl.name}!`);
-  };
-  list.appendChild(card); document.getElementById('quest-modal').style.display = 'flex';
-}
-
-function openShopModal() {
-  paused = true;
-  const list = document.getElementById('shop-list'); list.innerHTML = '';
-  Object.keys(FRUITS).forEach(k => {
-    const f = FRUITS[k], owned = playerData.inventory.includes(k);
-    const card = document.createElement('div'); card.className = 'item-card';
-    card.innerHTML = `<div><h4>${f.name} <span style="color:#facc15;">(${f.rarity})</span></h4><p>${f.skills.map(s=>s.name).join(', ')}</p></div><button class="btn ${owned?'btn-gray':'btn-green'}">${owned?'Owned':'$'+f.price}</button>`;
-    card.querySelector('button').onclick = () => {
-      if (owned || playerData.cash < f.price) return showToast(owned ? 'Already owned!' : 'Need more Cash!');
-      playerData.cash -= f.price; playerData.inventory.push(k); playerData.equippedFruit = k;
-      saveAccount(false); updateHUD(); openShopModal(); showToast(`Equipped ${f.name}!`);
-    };
-    list.appendChild(card);
-  });
-  document.getElementById('shop-modal').style.display = 'flex';
-}
-function rollGacha() {
-  if (playerData.cash < 300) return showToast('Need $300 Cash!');
-  playerData.cash -= 300;
-  const keys = Object.keys(FRUITS), rolled = keys[randInt(0, keys.length - 1)];
-  if (!playerData.inventory.includes(rolled)) playerData.inventory.push(rolled);
-  playerData.equippedFruit = rolled; saveAccount(false); updateHUD(); openShopModal();
-  showToast(`🎲 Gacha Rolled: ${FRUITS[rolled].name}!`);
-}
-function openInventoryModal() {
-  paused = true;
-  const list = document.getElementById('inv-list'); list.innerHTML = '';
-  if (!playerData.inventory.length) list.innerHTML = '<p style="color:#94a3b8;">No fruits yet!</p>';
-  playerData.inventory.forEach(k => {
-    const f = FRUITS[k], eq = playerData.equippedFruit === k;
-    const card = document.createElement('div'); card.className = 'item-card';
-    card.innerHTML = `<div><h4>${f.name}</h4><p>${f.rarity}</p></div><button class="btn ${eq?'btn-amber':'btn-green'}">${eq?'Equipped':'Equip'}</button>`;
-    card.querySelector('button').onclick = () => { playerData.equippedFruit = k; saveAccount(false); updateHUD(); openInventoryModal(); };
-    list.appendChild(card);
-  });
-  document.getElementById('inv-modal').style.display = 'flex';
-}
-
-function openTradeModal() {
-  paused = true;
-  // Populate live trade dropdowns
-  const targetSel = document.getElementById('trade-target'); targetSel.innerHTML = '';
-  if (remotePlayers.size === 0) {
-    targetSel.innerHTML = '<option value="">No other players online right now</option>';
-  } else {
-    remotePlayers.forEach((_, uname) => { targetSel.innerHTML += `<option value="${uname}">${uname}</option>`; });
-  }
-  const offerSel = document.getElementById('trade-offer-fruit'); offerSel.innerHTML = '<option value="">None</option>';
-  playerData.inventory.forEach(f => { offerSel.innerHTML += `<option value="${f}">${FRUITS[f].name}</option>`; });
-  const wantSel = document.getElementById('trade-want-fruit'); wantSel.innerHTML = '<option value="">None</option>';
-  Object.keys(FRUITS).forEach(f => { wantSel.innerHTML += `<option value="${f}">${FRUITS[f].name}</option>`; });
-
-  const list = document.getElementById('trade-list'); list.innerHTML = '';
-  TRADE_OFFERS.forEach(tr => {
-    const card = document.createElement('div'); card.className = 'item-card';
-    card.innerHTML = `<div><h4>🏴‍☠️ ${tr.trader}</h4><p>${tr.label}</p></div><button class="btn btn-green">Trade</button>`;
-    card.querySelector('button').onclick = () => {
-      if (tr.wantFruit && !playerData.inventory.includes(tr.wantFruit)) return showToast(`Need ${FRUITS[tr.wantFruit].name}!`);
-      const cost = (tr.wantCash || 0) + (tr.extraCashCost || 0);
-      if (playerData.cash < cost) return showToast(`Need $${cost} Cash!`);
-      applyTradeResult(tr.wantFruit, cost, tr.giveFruit, tr.giveCash || 0);
-      showToast(`🤝 Traded with ${tr.trader}!`);
-    };
-    list.appendChild(card);
-  });
-  document.getElementById('trade-modal').style.display = 'flex';
-}
-
-function sendLiveTrade() {
-  const to = document.getElementById('trade-target').value;
-  if (!to) return showToast('No online player selected!');
-  const offerFruit = document.getElementById('trade-offer-fruit').value || null;
-  const offerCash = Math.max(0, parseInt(document.getElementById('trade-offer-cash').value) || 0);
-  const wantFruit = document.getElementById('trade-want-fruit').value || null;
-  const wantCash = Math.max(0, parseInt(document.getElementById('trade-want-cash').value) || 0);
-  if (offerCash > playerData.cash) return showToast('Not enough Cash!');
-  ws.send(JSON.stringify({ type:'trade_offer', to, offerFruit, offerCash, wantFruit, wantCash }));
-  showToast(`📤 Sent live trade offer to ${to}!`);
-  closeModal('trade-modal');
-}
-
-let incomingTrade = null;
-function showIncomingTrade(msg) {
-  incomingTrade = msg;
-  const offTxt = `${msg.offerFruit ? FRUITS[msg.offerFruit].name : ''} ${msg.offerCash ? '$'+msg.offerCash : ''}`.trim() || 'Nothing';
-  const wantTxt = `${msg.wantFruit ? FRUITS[msg.wantFruit].name : ''} ${msg.wantCash ? '$'+msg.wantCash : ''}`.trim() || 'Nothing';
-  document.getElementById('incoming-trade-text').innerHTML = `<b>${msg.from}</b> offers <b>${offTxt}</b> for your <b>${wantTxt}</b>.`;
-  document.getElementById('incoming-trade-modal').style.display = 'flex';
-}
-function acceptIncomingTrade() {
-  const m = incomingTrade;
-  if (m.wantFruit && !playerData.inventory.includes(m.wantFruit)) return showToast('You do not have that fruit!');
-  if (playerData.cash < (m.wantCash || 0)) return showToast('Not enough Cash!');
-  applyTradeResult(m.wantFruit, m.wantCash || 0, m.offerFruit, m.offerCash || 0);
-  ws.send(JSON.stringify({ type:'trade_accept', to:m.from, offerFruit:m.offerFruit, offerCash:m.offerCash, wantFruit:m.wantFruit, wantCash:m.wantCash }));
-  closeModal('incoming-trade-modal');
-  showToast(`🤝 Live trade completed with ${m.from}!`);
-}
-
-function applyTradeResult(giveFruit, giveCash, getFruit, getCash) {
-  playerData.cash = playerData.cash - (giveCash || 0) + (getCash || 0);
-  if (giveFruit) {
-    playerData.inventory = playerData.inventory.filter(x => x !== giveFruit);
-    if (playerData.equippedFruit === giveFruit) playerData.equippedFruit = playerData.inventory[0] || null;
-  }
-  if (getFruit && !playerData.inventory.includes(getFruit)) {
-    playerData.inventory.push(getFruit); playerData.equippedFruit = getFruit;
-  }
-  saveAccount(false); updateHUD();
-}
-
-function openSeaModal() {
-  paused = true;
-  const list = document.getElementById('sea-list'); list.innerHTML = '';
-  [
-    { num:1, title:'1st Sea (13 Islands)', req:1, desc:'Starter Island → Fountain City' },
-    { num:2, title:'2nd Sea (9 Islands)',  req:SEA2_REQ_LVL, desc:'Kingdom of Rose → Forgotten Island' },
-    { num:3, title:'3rd Sea (8 Islands)',  req:SEA3_REQ_LVL, desc:'Port Town → Tiki Outpost' }
-  ].forEach(s => {
-    const unlocked = playerData.level >= s.req, cur = playerData.sea === s.num;
-    const card = document.createElement('div'); card.className = 'item-card';
-    card.innerHTML = `<div><h4>${s.title}</h4><p>${s.desc} • Unlock Lv.${s.req}</p></div><button class="btn ${cur?'btn-amber':unlocked?'btn-green':'btn-gray'}" ${!unlocked?'disabled':''}>${cur?'Here':unlocked?'Sail Here':'Locked'}</button>`;
-    card.querySelector('button').onclick = () => { if (!unlocked || cur) return; closeModal('sea-modal'); loadSea(s.num); saveAccount(false); };
-    list.appendChild(card);
-  });
-  document.getElementById('sea-modal').style.display = 'flex';
-}
-
-function openMapModal() {
-  paused = true;
-  const sDef = SEAS[playerData.sea || 1];
-  document.getElementById('map-title').textContent = `🗺️ ${sDef.name} — All Islands`;
-  const list = document.getElementById('map-list'); list.innerHTML = '';
-  sDef.islands.forEach(isl => {
-    const unlocked = playerData.level >= isl.reqLvl;
-    const dist = Math.round(Math.hypot(playerPos.x - isl.x, playerPos.z - isl.z));
-    const card = document.createElement('div'); card.className = 'item-card';
-    card.innerHTML = `<div><h4>${isl.name} (Lv.${isl.reqLvl}+)</h4><p>${isl.enemy ? isl.enemy + ' • $' + isl.cash : 'Safe Hub'} • ${dist}m away</p></div><button class="btn ${unlocked?'btn-teal':'btn-gray'}" ${!unlocked?'disabled':''}>${unlocked?'Fast-Sail':'Lv.'+isl.reqLvl}</button>`;
-    card.querySelector('button').onclick = () => { playerPos.set(isl.x, isl.y+2, isl.z+10); inBoat = false; boatMesh.visible = false; closeModal('map-modal'); };
-    list.appendChild(card);
-  });
-  document.getElementById('map-modal').style.display = 'flex';
-}
-function closeModal(id) { document.getElementById(id).style.display = 'none'; paused = false; }
-
-function updateHUD() {
-  if (!playerData) return;
-  document.getElementById('player-name-hud').textContent = currentUser;
-  document.getElementById('lvl-hud').textContent = playerData.level;
-  document.getElementById('cash-hud').textContent = playerData.cash;
-  document.getElementById('fruit-hud').textContent = playerData.equippedFruit ? FRUITS[playerData.equippedFruit].name : 'No Fruit';
-  playerMaxHP = 100 + (playerData.level - 1) * 35;
-  document.getElementById('hp-fill').style.width = Math.max(0, (playerHP/playerMaxHP)*100) + '%';
-  document.getElementById('hp-label').textContent = `HP ${Math.ceil(playerHP)} / ${playerMaxHP}`;
-  const needed = xpNeededFor(playerData.level);
-  document.getElementById('xp-fill').style.width = Math.min(100, (playerData.xp/needed)*100) + '%';
-  document.getElementById('xp-label').textContent = `XP ${playerData.xp} / ${needed}`;
-  if (playerData.equippedFruit) {
-    FRUITS[playerData.equippedFruit].skills.forEach((sk, i) => {
-      const k = ['z','x','c'][i];
-      document.getElementById('icon-'+k).textContent = sk.icon;
-      document.getElementById('name-'+k).textContent = sk.name;
-    });
-  }
-  const qT = document.getElementById('quest-title'), qD = document.getElementById('quest-desc');
-  if (playerData.activeQuest) {
-    const q = playerData.activeQuest;
-    qT.textContent = `📜 ${q.title} ($${q.cash})`;
-    qD.textContent = `Defeated ${q.target}: ${q.progress} / ${q.count}`;
-  } else {
-    qT.textContent = 'No Active Quest';
-    qD.innerHTML = 'Talk to any Yellow Quest Master NPC (press <b>F</b>) to earn Cash!';
-  }
-}
-
-function showToast(msg) {
-  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
-  document.getElementById('toast-area').appendChild(el); setTimeout(() => el.remove(), 3200);
-}
-
-let lastTime = performance.now();
-function animate() {
-  requestAnimationFrame(animate);
-  const now = performance.now(), dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
-  if (!paused) { updatePlayer(dt); updateRemotePlayers(dt); updateEnemies(dt); updateProjectiles(dt); updateVFX(dt); }
-  renderer.render(scene, camera);
-}
-
-function updateRemotePlayers(dt) {
-  remotePlayers.forEach(rp => {
-    rp.group.position.lerp(rp.targetPos, 0.25);
-    rp.group.rotation.y = rp.data.yaw || 0;
-    rp.boat.position.set(rp.group.position.x, 0, rp.group.position.z);
-    rp.boat.rotation.y = rp.data.yaw || 0;
-    const l = rp.group.userData.limbs;
-    l.armR.rotation.x = rp.data.swinging ? -1.8 : 0;
-  });
-}
-
-function updatePlayer(dt) {
-  if (keys['ArrowLeft']) camYaw += 2.2 * dt;
-  if (keys['ArrowRight']) camYaw -= 2.2 * dt;
-  meleeCooldown = Math.max(0, meleeCooldown - dt); swingTimer = Math.max(0, swingTimer - dt);
-  ['z','x','c'].forEach((k, i) => {
-    skillCooldowns[i] = Math.max(0, skillCooldowns[i] - dt);
-    const ov = document.getElementById('cd-'+k);
-    ov.style.display = skillCooldowns[i] > 0 ? 'flex' : 'none';
-    if (skillCooldowns[i] > 0) ov.textContent = skillCooldowns[i].toFixed(1);
-  });
-
-  let mx = 0, mz = 0;
-  if (keys['KeyW']) mz -= 1; if (keys['KeyS']) mz += 1;
-  if (keys['KeyA']) mx -= 1; if (keys['KeyD']) mx += 1;
-  const moving = mx !== 0 || mz !== 0;
-  if (moving) {
-    const ang = Math.atan2(mx, mz) + camYaw;
-    const speed = inBoat ? 32 : 14;
-    playerPos.x += Math.sin(ang) * speed * dt; playerPos.z += Math.cos(ang) * speed * dt;
-    playerYaw = ang;
-  }
-
-  let groundY = -0.35, nearestIslName = 'Open Ocean';
-  for (const isl of currentIslands) {
-    if (isl.jumpPad && Math.hypot(playerPos.x - isl.jumpPad.x, playerPos.z - isl.jumpPad.z) < 5) {
-      playerVel.y = 26; onGround = false; showToast('💨 Knock-Up Stream to Skylands!');
-    }
-    if (Math.hypot(playerPos.x - isl.x, playerPos.z - isl.z) <= isl.r + 2.5) {
-      groundY = isl.y + 0.5; nearestIslName = isl.name;
-    }
-  }
-  document.getElementById('location-banner').textContent = `🌊 ${SEAS[playerData.sea].name} • ${nearestIslName} ${inBoat ? '⛵' : ''}`;
-
-  if (inBoat) {
-    playerPos.y = Math.max(groundY, 0.25); playerVel.y = 0; jumpsLeft = 2;
-    boatMesh.position.set(playerPos.x, 0, playerPos.z); boatMesh.rotation.y = playerYaw;
-  } else {
-    playerVel.y -= 35 * dt; playerPos.y += playerVel.y * dt;
-    if (playerPos.y <= groundY) { playerPos.y = groundY; playerVel.y = 0; onGround = true; jumpsLeft = 2; }
-  }
-
-  playerGroup.position.copy(playerPos); playerGroup.rotation.y = playerYaw;
-  const l = playerGroup.userData.limbs;
-  if (moving && !inBoat) {
-    const t = performance.now() * 0.012;
-    l.legL.rotation.x = Math.sin(t)*0.6; l.legR.rotation.x = -Math.sin(t)*0.6;
-    l.armL.rotation.x = -Math.sin(t)*0.5; l.armR.rotation.x = swingTimer > 0 ? -1.8 : Math.sin(t)*0.5;
-  } else {
-    l.legL.rotation.x = 0; l.legR.rotation.x = 0; l.armL.rotation.x = 0; l.armR.rotation.x = swingTimer > 0 ? -1.8 : 0;
-  }
-
-  if (playerHP < playerMaxHP) {
-    playerHP = Math.min(playerMaxHP, playerHP + playerMaxHP * 0.03 * dt);
-    document.getElementById('hp-fill').style.width = (playerHP / playerMaxHP * 100) + '%';
-    document.getElementById('hp-label').textContent = `HP ${Math.ceil(playerHP)} / ${playerMaxHP}`;
-  }
-
-  const npc = getNearestNPC();
-  const promptEl = document.getElementById('interact-prompt');
-  promptEl.style.display = npc ? 'block' : 'none';
-  if (npc) promptEl.textContent = `Press [F] — ${npc.label}`;
-
-  const camDist = inBoat ? 18 : 14;
-  camera.position.set(
-    playerPos.x + Math.sin(camYaw)*Math.cos(camPitch)*camDist,
-    playerPos.y + 2.5 + Math.sin(camPitch)*camDist,
-    playerPos.z + Math.cos(camYaw)*Math.cos(camPitch)*camDist
-  );
-  camera.lookAt(playerPos.x, playerPos.y + 2, playerPos.z);
-}
-
-function updateEnemies(dt) {
-  enemies.forEach(en => {
-    if (en.dead) {
-      en.respawnTimer -= dt;
-      if (en.respawnTimer <= 0) {
-        en.dead = false; en.hp = en.maxHP; en.hpFill.scale.x = 1; en.hpFill.position.x = 0;
-        en.mesh.position.set(en.homeX, en.homeY + 0.5, en.homeZ); en.mesh.visible = true;
-      }
-      return;
-    }
-    en.hpBg.lookAt(camera.position);
-    en.atkCooldown = Math.max(0, en.atkCooldown - dt);
-    const dist = en.mesh.position.distanceTo(playerPos);
-    if (dist < 18 && Math.abs(en.mesh.position.y - playerPos.y) < 6) {
-      const dir = playerPos.clone().sub(en.mesh.position); dir.y = 0;
-      if (dir.length() > 2.5) {
-        dir.normalize(); en.mesh.position.addScaledVector(dir, 5.5 * dt);
-        en.mesh.rotation.y = Math.atan2(dir.x, dir.z);
-      } else if (en.atkCooldown <= 0) {
-        en.atkCooldown = 1.4; playerHP -= en.dmg;
-        spawnBurst(playerPos.clone().add(new THREE.Vector3(0,1.5,0)), 0xef4444, 6);
-        if (playerHP <= 0) {
-          playerHP = playerMaxHP;
-          const home = SEAS[playerData.sea].islands[0];
-          playerPos.set(home.x, home.y + 2, home.z + 12);
-          showToast('💀 Knocked out! Respawned at Sea Starter Island.');
-        }
-        updateHUD();
-      }
+function updEn(dt){
+  enemies.forEach(en=>{
+    if(en.dead){en.rt-=dt;if(en.rt<=0){en.dead=0;en.hp=en.mhp;en.fl.scale.x=1;en.fl.position.x=0;en.m.position.set(en.hx,en.hy+.5,en.hz);en.m.visible=1;}return;}
+    en.bg.lookAt(camera.position);en.ac=Math.max(0,en.ac-dt);
+    if(en.m.position.distanceTo(pPos)<24&&Math.abs(en.m.position.y-pPos.y)<7){
+      const d=pPos.clone().sub(en.m.position);d.y=0;
+      if(d.length()>2.6){d.normalize();en.m.position.addScaledVector(d,6.5*dt);en.m.rotation.y=Math.atan2(d.x,d.z);}
+      else if(en.ac<=0){en.ac=1.4;hp-=en.dmg;burst(pPos.clone().add(new THREE.Vector3(0,1.5,0)),0xef4444,6);if(hp<=0){hp=maxHp;const hm=SEAS[pd.sea].islands[0];pPos.set(hm.x,hm.y+2,hm.z+hm.r*.68);toast('💀 Respawned!');}updHUD();}
     }
   });
 }
-
-function updateProjectiles(dt) {
-  for (let i = projectiles.length - 1; i >= 0; i--) {
-    const p = projectiles[i]; p.life -= dt; p.mesh.position.addScaledVector(p.vel, dt);
-    let hit = p.life <= 0 || (p.isMeteor && p.mesh.position.y <= (p.floorY || 0) + 0.6);
-    if (!hit) {
-      for (const en of enemies) {
-        if (!en.dead && en.mesh.position.distanceTo(p.mesh.position) < 2.6 * en.scale) { hit = true; break; }
-      }
-    }
-    if (hit) {
-      spawnBurst(p.mesh.position, p.color, p.isMeteor ? 22 : 12);
-      enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(p.mesh.position) <= p.aoe) damageEnemy(en, p.dmg); });
-      scene.remove(p.mesh); projectiles.splice(i, 1);
-    }
+function updPr(dt){
+  for(let i=projs.length-1;i>=0;i--){
+    const p=projs[i];p.life-=dt;p.m.position.addScaledVector(p.v,dt);
+    let hit=p.life<=0||(p.met&&p.m.position.y<=(p.fy||0)+.6);
+    if(!hit)for(const en of enemies)if(!en.dead&&en.m.position.distanceTo(p.m.position)<2.8*en.sc){hit=1;break;}
+    if(hit){burst(p.m.position,p.col,p.met?22:12);enemies.forEach(en=>{if(!en.dead&&en.m.position.distanceTo(p.m.position)<=p.aoe)hitEn(en,p.dmg);});scene.remove(p.m);projs.splice(i,1);}
   }
 }
-
-function updateVFX(dt) {
-  for (let i = vfxParticles.length - 1; i >= 0; i--) {
-    const v = vfxParticles[i]; v.life -= dt; v.mesh.position.addScaledVector(v.vel, dt); v.mesh.scale.multiplyScalar(0.92);
-    if (v.life <= 0) { scene.remove(v.mesh); vfxParticles.splice(i, 1); }
-  }
-}
+function updVfx(dt){for(let i=vfx.length-1;i>=0;i--){const v=vfx[i];v.life-=dt;v.m.position.addScaledVector(v.v,dt);v.m.scale.multiplyScalar(.92);if(v.life<=0){scene.remove(v.m);vfx.splice(i,1);}}}
 </script>
 </body>
 </html>
