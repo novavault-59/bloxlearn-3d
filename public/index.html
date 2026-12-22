@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloxLearn Fruits 3D — Multiplayer All 3 Seas</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1628; color: #fff; }
+    #game-canvas { display: block; width: 100%; height: 100%; }
+
+    #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+    .hud-panel { pointer-events: auto; background: rgba(10, 17, 32, 0.86); border: 2px solid rgba(255,255,255,0.18); border-radius: 12px; backdrop-filter: blur(6px); }
+
+    #location-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 18px; font-weight: 800; font-size: 14px; color: #facc15; text-align: center; }
+
+    #stats-box { position: absolute; bottom: 18px; left: 18px; width: 295px; padding: 12px 14px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; font-size: 14px; }
+    .cash-text { color: #4ade80; font-size: 18px; text-shadow: 0 0 8px rgba(74,222,128,0.4); }
+    .lvl-badge { background: linear-gradient(135deg, #f59e0b, #ef4444); padding: 3px 10px; border-radius: 20px; font-size: 13px; }
+    .bar-bg { width: 100%; height: 14px; background: rgba(255,255,255,0.12); border-radius: 8px; overflow: hidden; margin-bottom: 7px; position: relative; }
+    .bar-fill { height: 100%; transition: width 0.2s; }
+    #hp-fill { background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; }
+    #xp-fill { background: linear-gradient(90deg, #3b82f6, #a855f7); width: 0%; }
+    .bar-label { position: absolute; inset: 0; font-size: 10px; line-height: 14px; text-align: center; font-weight: 700; text-shadow: 0 1px 2px #000; }
+
+    #hotbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px; }
+    .slot { width: 68px; height: 68px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+    .slot.active { border-color: #facc15; background: rgba(250, 204, 21, 0.18); }
+    .slot .key { position: absolute; top: 3px; left: 6px; font-size: 11px; color: #cbd5e1; font-weight: 700; }
+    .slot .icon { font-size: 24px; }
+    .slot .name { font-size: 10px; margin-top: 2px; font-weight: 700; text-align: center; }
+    .cd-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.75); border-radius: 8px; display: none; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+
+    #top-right { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; width: 300px; }
+    #quest-box, #online-box { padding: 11px 14px; font-size: 13px; }
+    #quest-title { font-weight: 800; color: #facc15; font-size: 14px; margin-bottom: 4px; }
+    #top-buttons { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    .btn-sm { pointer-events: auto; border: none; border-radius: 8px; padding: 7px 10px; font-weight: 700; cursor: pointer; color: #fff; background: #2563eb; font-size: 12px; }
+    .btn-sm:hover { filter: brightness(1.15); }
+    .btn-danger { background: #dc2626; }
+    .btn-purple { background: #7c3aed; }
+    .btn-teal { background: #0d9488; }
+
+    #controls-help { position: absolute; top: 16px; left: 16px; padding: 10px 14px; font-size: 12px; line-height: 1.5; color: #cbd5e1; max-width: 280px; }
+    #controls-help b { color: #fff; }
+
+    #interact-prompt { position: absolute; bottom: 115px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.88); border: 2px solid #facc15; padding: 8px 18px; border-radius: 20px; font-weight: 800; display: none; color: #facc15; }
+    #toast-area { position: absolute; top: 75px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .toast { background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4, 9, 20, 0.84); display: none; align-items: center; justify-content: center; z-index: 50; backdrop-filter: blur(5px); }
+    .modal { background: #111c33; border: 2px solid #334155; border-radius: 16px; padding: 24px; width: 92%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); max-height: 88vh; overflow-y: auto; }
+    .modal h2 { margin: 0 0 10px; color: #facc15; }
+    .modal input, .modal select { width: 100%; padding: 9px 12px; margin: 5px 0 12px; border-radius: 8px; border: 1px solid #475569; background: #0b1324; color: #fff; font-size: 14px; }
+    .btn { border: none; border-radius: 9px; padding: 9px 15px; font-weight: 800; cursor: pointer; font-size: 13px; color: #fff; background: #2563eb; }
+    .btn:hover { filter: brightness(1.12); }
+    .btn-green { background: #16a34a; }
+    .btn-amber { background: #d97706; }
+    .btn-red { background: #dc2626; }
+    .btn-gray { background: #475569; }
+    .btn-teal { background: #0d9488; }
+
+    .quiz-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+    .badge-math { background: #2563eb; }
+    .badge-ela { background: #9333ea; }
+    .quiz-question { font-size: 17px; font-weight: 700; margin-bottom: 14px; line-height: 1.45; background: rgba(255,255,255,0.06); padding: 14px; border-radius: 10px; }
+    .choices { display: flex; flex-direction: column; gap: 8px; }
+    .choice-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 2px solid #334155; background: #1e293b; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .choice-btn:hover { border-color: #60a5fa; background: #27354d; }
+    #explanation-box { display: none; margin-top: 14px; padding: 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.15); border: 2px solid #ef4444; }
+    #explanation-box.success { background: rgba(34, 197, 94, 0.15); border-color: #22c55e; }
+    #explanation-text { font-size: 14px; line-height: 1.5; margin-top: 6px; color: #f1f5f9; }
+
+    .card-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .item-card { background: #192642; border: 1px solid #334155; border-radius: 10px; padding: 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .item-card h4 { margin: 0 0 3px; font-size: 14px; }
+    .item-card p { margin: 0; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- LOGIN -->
+<div id="login-modal" class="modal-backdrop" style="display:flex;">
+  <div class="modal" style="max-width:410px;">
+    <h2>🏴‍☠️ BloxLearn Fruits 3D</h2>
+    <p style="color:#cbd5e1;font-size:14px;margin-top:0;">
+      Multiplayer <b>1st, 2nd & 3rd Sea</b>—see other players in 3D, fight, trade, and level up with <b>Math & ELA</b>!
+    </p>
+    <label>Pirate Username</label>
+    <input id="login-user" type="text" placeholder="e.g. LuffyMath99" />
+    <label>Password</label>
+    <input id="login-pass" type="password" placeholder="Enter password" />
+    <div id="login-err" style="color:#f87171;font-size:13px;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-green" style="flex:1;" onclick="authAction('login')">Login</button>
+      <button class="btn" style="flex:1;" onclick="authAction('register')">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="location-banner" class="hud-panel">🌊 1st Sea • Starter Island</div>
+
+  <div id="controls-help" class="hud-panel">
+    <b>Controls:</b><br>
+    <b>WASD</b> Move • <b>Right-Drag / Arrows</b> Camera<br>
+    <b>Space</b> Double Jump • <b>Shift</b> Flash Step<br>
+    <b>B</b> Summon/Exit Pirate Boat<br>
+    <b>Left-Click</b> Punch • <b>Z / X / C</b> Fruit Skills<br>
+    <b>F</b> Talk to NPCs • <b>M</b> Sea & Island Map
+  </div>
+
+  <div id="top-right">
+    <div id="top-buttons">
+      <button class="btn-sm btn-teal" onclick="openMapModal()">🗺️ Map (M)</button>
+      <button class="btn-sm btn-purple" onclick="openInventoryModal()">🍎 Fruits</button>
+      <button class="btn-sm" onclick="saveAccount(true)">💾 Save</button>
+      <button class="btn-sm btn-danger" onclick="logout()">Logout</button>
+    </div>
+    <div id="quest-box" class="hud-panel">
+      <div id="quest-title">No Active Quest</div>
+      <div id="quest-desc">Talk to any Yellow Quest Master NPC (press <b>F</b>) to earn Cash!</div>
+    </div>
+    <div id="online-box" class="hud-panel">
+      <b style="color:#38bdf8;">👥 Online Pirates: <span id="online-count">1</span></b>
+      <div id="online-names" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Just you so far!</div>
+    </div>
+  </div>
+
+  <div id="toast-area"></div>
+  <div id="interact-prompt">Press [F] to Interact</div>
+
+  <div id="stats-box" class="hud-panel">
+    <div class="stat-row">
+      <span id="player-name-hud">Pirate</span>
+      <span class="lvl-badge">Lv. <span id="lvl-hud">1</span></span>
+    </div>
+    <div class="stat-row">
+      <span class="cash-text">$<span id="cash-hud">0</span></span>
+      <span id="fruit-hud" style="font-size:12px;color:#facc15;">No Fruit</span>
+    </div>
+    <div class="bar-bg"><div id="hp-fill" class="bar-fill"></div><div id="hp-label" class="bar-label">HP 100 / 100</div></div>
+    <div class="bar-bg" style="margin-bottom:0;"><div id="xp-fill" class="bar-fill"></div><div id="xp-label" class="bar-label">XP 0 / 100</div></div>
+  </div>
+
+  <div id="hotbar" class="hud-panel">
+    <div class="slot active"><span class="key">LMB</span><span class="icon">👊</span><span class="name">Combat</span></div>
+    <div class="slot" onclick="useSkill(0)"><span class="key">Z</span><span class="icon" id="icon-z">🔥</span><span class="name" id="name-z">Skill 1</span><div class="cd-overlay" id="cd-z"></div></div>
+    <div class="slot" onclick="useSkill(1)"><span class="key">X</span><span class="icon" id="icon-x">💥</span><span class="name" id="name-x">Skill 2</span><div class="cd-overlay" id="cd-x"></div></div>
+    <div class="slot" onclick="useSkill(2)"><span class="key">C</span><span class="icon" id="icon-c">☄️</span><span class="name" id="name-c">Ultimate</span><div class="cd-overlay" id="cd-c"></div></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="quest-modal" class="modal-backdrop"><div class="modal"><h2 id="quest-modal-title">📜 Quest Master</h2><p style="font-size:13px;color:#cbd5e1;margin-top:0;">Finish the quest, then answer a <b>Math or ELA question</b> to get Cash! (Wrong answer = $0 & restart quest).</p><div id="quest-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('quest-modal')">Close</button></div></div></div>
+<div id="shop-modal" class="modal-backdrop"><div class="modal"><h2>🍇 Blox Fruit Dealer & Gacha</h2><div class="item-card" style="border-color:#facc15;background:#231b38;"><div><h4>🎲 Random Fruit Gacha</h4><p>Roll any fruit up to Mythical Kitsune!</p></div><button class="btn btn-amber" onclick="rollGacha()">Roll ($300)</button></div><div id="shop-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('shop-modal')">Close</button></div></div></div>
+<div id="inv-modal" class="modal-backdrop"><div class="modal"><h2>🎒 Your Blox Fruits</h2><div id="inv-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('inv-modal')">Close</button></div></div></div>
+<div id="sea-modal" class="modal-backdrop"><div class="modal"><h2>⚓ Sea Captain — Travel Between Seas</h2><div id="sea-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('sea-modal')">Close</button></div></div></div>
+<div id="map-modal" class="modal-backdrop"><div class="modal"><h2 id="map-title">🗺️ Sea Islands</h2><p style="font-size:13px;color:#cbd5e1;margin-top:0;">Press <b>[B]</b> to summon your Pirate Boat or Fast-Sail if unlocked!</p><div id="map-list" class="card-list"></div><div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('map-modal')">Close</button></div></div></div>
+
+<!-- TRADING MODAL (LIVE PLAYERS + NPC TRADERS) -->
+<div id="trade-modal" class="modal-backdrop">
+  <div class="modal">
+    <h2>🤝 Trading Post (Live Players & NPCs)</h2>
+    <div id="live-trade-box" style="background:#192642;padding:12px;border-radius:10px;border:1px solid #38bdf8;margin-bottom:12px;">
+      <h4 style="margin:0 0 8px;color:#38bdf8;">Send Live Trade to Online Player</h4>
+      <select id="trade-target"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="font-size:12px;">You Offer Fruit:</label><select id="trade-offer-fruit"></select></div>
+        <div><label style="font-size:12px;">You Offer Cash ($):</label><input id="trade-offer-cash" type="number" value="0" min="0" /></div>
+        <div><label style="font-size:12px;">You Want Fruit:</label><select id="trade-want-fruit"></select></div>
+        <div><label style="font-size:12px;">You Want Cash ($):</label><input id="trade-want-cash" type="number" value="0" min="0" /></div>
+      </div>
+      <button class="btn btn-green" onclick="sendLiveTrade()">Send Live Trade Offer</button>
+    </div>
+    <h4 style="margin:6px 0;">NPC Sea Traders</h4>
+    <div id="trade-list" class="card-list"></div>
+    <div style="margin-top:14px;text-align:right;"><button class="btn btn-gray" onclick="closeModal('trade-modal')">Close</button></div>
+  </div>
+</div>
+
+<!-- INCOMING TRADE MODAL -->
+<div id="incoming-trade-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:420px;">
+    <h2>📩 Incoming Player Trade!</h2>
+    <p id="incoming-trade-text" style="font-size:15px;"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-red" onclick="closeModal('incoming-trade-modal')">Decline</button>
+      <button class="btn btn-green" onclick="acceptIncomingTrade()">Accept Trade</button>
+    </div>
+  </div>
+</div>
+
+<!-- MATH / ELA QUIZ MODAL -->
+<div id="quiz-modal" class="modal-backdrop">
+  <div class="modal">
+    <div id="quiz-context" style="font-size:13px;color:#94a3b8;font-weight:700;margin-bottom:6px;">LEVEL UP</div>
+    <span id="quiz-badge" class="quiz-badge badge-math">MATH</span>
+    <div id="quiz-question" class="quiz-question"></div>
+    <div id="quiz-choices" class="choices"></div>
+    <div id="explanation-box">
+      <strong id="exp-title"></strong>
+      <div id="explanation-text"></div>
+      <div style="margin-top:12px;text-align:right;"><button class="btn" onclick="finishQuizModal()">Continue</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const SEA2_REQ_LVL = 15;
+const SEA3_REQ_LVL = 30;
+
+const FRUITS = {
+  Smoke:   { name:'Smoke Fruit',   color:0x94a3b8, price:200,  rarity:'Common',    skills:[{name:'Smoke Slam',icon:'💨',cd:2.2,dmg:24,aoe:4,type:'proj'},{name:'White Out',icon:'🌫️',cd:4.5,dmg:36,aoe:7,type:'aoe'},{name:'Smoke Bomber',icon:'💣',cd:8,dmg:60,aoe:9,type:'meteor'}] },
+  Flame:   { name:'Flame Fruit',   color:0xff5500, price:350,  rarity:'Uncommon',  skills:[{name:'Fire Fist',icon:'🔥',cd:2.2,dmg:30,aoe:4,type:'proj'},{name:'Flame Pillar',icon:'🌋',cd:4.5,dmg:44,aoe:7.5,type:'aoe'},{name:'Flame Emperor',icon:'☀️',cd:8.5,dmg:80,aoe:10,type:'meteor'}] },
+  Ice:     { name:'Ice Fruit',     color:0x38bdf8, price:500,  rarity:'Rare',      skills:[{name:'Ice Spear',icon:'❄️',cd:2.0,dmg:35,aoe:4,type:'proj'},{name:'Glacial Surge',icon:'🧊',cd:4.5,dmg:52,aoe:8,type:'aoe'},{name:'Absolute Zero',icon:'🏔️',cd:8.5,dmg:90,aoe:11,type:'meteor'}] },
+  Magma:   { name:'Magma Fruit',   color:0xdc2626, price:700,  rarity:'Rare',      skills:[{name:'Magma Clap',icon:'🌋',cd:2.1,dmg:40,aoe:4.5,type:'proj'},{name:'Volcanic Floor',icon:'🔥',cd:4.5,dmg:60,aoe:8.5,type:'aoe'},{name:'Magma Hound',icon:'☄️',cd:8.5,dmg:105,aoe:11.5,type:'meteor'}] },
+  Light:   { name:'Light Fruit',   color:0xfacc15, price:900,  rarity:'Rare',      skills:[{name:'Light Ray',icon:'⚡',cd:1.7,dmg:44,aoe:4,type:'proj'},{name:'Reflection Kick',icon:'✨',cd:4.2,dmg:65,aoe:8.5,type:'aoe'},{name:'Sky Judgment',icon:'🌟',cd:8,dmg:115,aoe:12,type:'meteor'}] },
+  Buddha:  { name:'Buddha Fruit',  color:0xfbbf24, price:1300, rarity:'Legendary', skills:[{name:'Impact',icon:'🟡',cd:1.9,dmg:50,aoe:5,type:'proj'},{name:'Retribution',icon:'💥',cd:4.2,dmg:78,aoe:10,type:'aoe'},{name:'Twilight of Gods',icon:'☀️',cd:8,dmg:135,aoe:14,type:'meteor'}] },
+  Dough:   { name:'Dough Fruit',   color:0xfef3c7, price:1800, rarity:'Mythical',  skills:[{name:'Missile Jab',icon:'🍩',cd:1.8,dmg:58,aoe:5,type:'proj'},{name:'Pastry River',icon:'🌀',cd:4.0,dmg:88,aoe:10,type:'aoe'},{name:'Dough Fusillade',icon:'☄️',cd:7.8,dmg:155,aoe:13,type:'meteor'}] },
+  Dragon:  { name:'Dragon Fruit',  color:0xef4444, price:2400, rarity:'Mythical',  skills:[{name:'Heat Breath',icon:'🐉',cd:1.8,dmg:65,aoe:5.5,type:'proj'},{name:'Dragonic Claw',icon:'💥',cd:4.0,dmg:98,aoe:10.5,type:'aoe'},{name:'Fire Shower',icon:'🔥',cd:7.5,dmg:175,aoe:14,type:'meteor'}] },
+  Leopard: { name:'Leopard Fruit', color:0xf97316, price:3000, rarity:'Mythical',  skills:[{name:'Finger Revolver',icon:'🐆',cd:1.5,dmg:72,aoe:5,type:'proj'},{name:'Spiraling Kick',icon:'🌪️',cd:3.8,dmg:110,aoe:10.5,type:'aoe'},{name:'Afterimage',icon:'⚡',cd:7.2,dmg:195,aoe:14,type:'meteor'}] },
+  Kitsune: { name:'Kitsune Fruit', color:0x60a5fa, price:3800, rarity:'Mythical',  skills:[{name:'Blue Flame',icon:'🦊',cd:1.5,dmg:82,aoe:6,type:'proj'},{name:'Fox Disruption',icon:'💙',cd:3.6,dmg:125,aoe:11.5,type:'aoe'},{name:'Tails of Agony',icon:'🌌',cd:7.0,dmg:225,aoe:15,type:'meteor'}] }
+};
+
+const SEAS = {
+  1: { name:'1st Sea', sky:0x38bdf8, ocean:0x0284c7, islands:[
+    { id:'s1_starter', name:'Starter Island',   x:0,   z:0,   y:0,  r:24, color:0x4ade80, reqLvl:1,  tier:1, enemy:'Bandit',          count:3, hp:55,  dmg:5,  xp:40,  cash:140, eColor:0xdc2626 },
+    { id:'s1_jungle',  name:'Jungle',           x:68,  z:0,   y:0,  r:26, color:0x16a34a, reqLvl:2,  tier:1, enemy:'Gorilla King',    count:2, hp:90,  dmg:8,  xp:55,  cash:190, eColor:0x78350f },
+    { id:'s1_pirate',  name:'Pirate Village',   x:135, z:25,  y:0,  r:26, color:0x84cc16, reqLvl:3,  tier:1, enemy:'Bobby the Clown', count:2, hp:120, dmg:10, xp:70,  cash:240, eColor:0xb91c1c },
+    { id:'s1_desert',  name:'Desert',           x:135, z:-65, y:0,  r:27, color:0xfbbf24, reqLvl:4,  tier:1, enemy:'Desert Officer',  count:3, hp:145, dmg:12, xp:85,  cash:290, eColor:0xd97706 },
+    { id:'s1_middle',  name:'Middle Town (Hub)',x:65,  z:-75, y:0,  r:24, color:0x94a3b8, reqLvl:1,  tier:1, hub:true },
+    { id:'s1_frozen',  name:'Frozen Village',   x:-15, z:-80, y:0,  r:27, color:0xe0f2fe, reqLvl:5,  tier:2, enemy:'Yeti Boss',       count:2, hp:185, dmg:14, xp:105, cash:340, eColor:0xbae6fd },
+    { id:'s1_marine',  name:'Marine Fortress',  x:-85, z:-55, y:0,  r:28, color:0xcbd5e1, reqLvl:7,  tier:2, enemy:'Vice Admiral',    count:2, hp:220, dmg:16, xp:125, cash:400, eColor:0x1d4ed8 },
+    { id:'s1_sky',     name:'Skylands',         x:-90, z:25,  y:14, r:26, color:0xfef9c3, reqLvl:8,  tier:2, enemy:'Thunder God',     count:2, hp:260, dmg:18, xp:145, cash:460, eColor:0xfacc15, sky:true },
+    { id:'s1_prison',  name:'Prison',           x:-75, z:100, y:0,  r:26, color:0x64748b, reqLvl:10, tier:2, enemy:'Chief Warden',    count:2, hp:300, dmg:20, xp:170, cash:520, eColor:0x334155 },
+    { id:'s1_colo',    name:'Colosseum',        x:0,   z:115, y:0,  r:27, color:0xfde68a, reqLvl:11, tier:3, enemy:'Gladiator',       count:3, hp:340, dmg:22, xp:195, cash:580, eColor:0x991b1b },
+    { id:'s1_magma',   name:'Magma Village',    x:80,  z:110, y:0,  r:27, color:0x450a0a, reqLvl:12, tier:3, enemy:'Magma Admiral',   count:2, hp:390, dmg:25, xp:225, cash:650, eColor:0xef4444 },
+    { id:'s1_under',   name:'Underwater City',  x:165, z:105, y:0,  r:26, color:0x0e7490, reqLvl:13, tier:3, enemy:'Fishman Lord',    count:2, hp:440, dmg:27, xp:250, cash:720, eColor:0x06b6d4 },
+    { id:'s1_fountain',name:'Fountain City',    x:205, z:20,  y:0,  r:28, color:0x34d399, reqLvl:14, tier:3, enemy:'Cyborg Boss',     count:2, hp:500, dmg:30, xp:290, cash:820, eColor:0x475569 }
+  ]},
+  2: { name:'2nd Sea', sky:0x312e81, ocean:0x0f766e, islands:[
+    { id:'s2_rose',    name:'Kingdom of Rose',  x:0,    z:0,    y:0, r:30, color:0xf472b6, reqLvl:15, tier:3, enemy:'Don Swan',        count:2, hp:600,  dmg:34, xp:340, cash:950,  eColor:0xdb2777, hub:true },
+    { id:'s2_green',   name:'Green Zone',       x:80,   z:0,    y:0, r:26, color:0x15803d, reqLvl:17, tier:4, enemy:'Fajita Boss',     count:2, hp:680,  dmg:38, xp:390, cash:1100, eColor:0x166534 },
+    { id:'s2_grave',   name:'Graveyard',        x:145,  z:-55,  y:0, r:26, color:0x3f3f46, reqLvl:19, tier:4, enemy:'Vampire',         count:3, hp:760,  dmg:42, xp:440, cash:1250, eColor:0x7f1d1d },
+    { id:'s2_dark',    name:'Dark Arena',       x:80,   z:-110, y:0, r:24, color:0x18181b, reqLvl:21, tier:4, enemy:'Darkbeard',       count:1, hp:1050, dmg:48, xp:550, cash:1500, eColor:0x09090b },
+    { id:'s2_snow',    name:'Snow Mountain',    x:0,    z:-115, y:0, r:27, color:0xf1f5f9, reqLvl:22, tier:4, enemy:'Winter Warrior',  count:3, hp:880,  dmg:45, xp:520, cash:1450, eColor:0x60a5fa },
+    { id:'s2_hotcold', name:'Hot and Cold',     x:-85,  z:-80,  y:0, r:28, color:0xf97316, reqLvl:24, tier:4, enemy:'Smoke Admiral',   count:2, hp:960,  dmg:50, xp:590, cash:1650, eColor:0xea580c },
+    { id:'s2_cursed',  name:'Cursed Ship',      x:-110, z:10,   y:0, r:25, color:0x4c1d95, reqLvl:26, tier:5, enemy:'Cursed Captain',  count:2, hp:1100, dmg:54, xp:660, cash:1850, eColor:0x6d28d9 },
+    { id:'s2_icecast', name:'Ice Castle',       x:-75,  z:95,   y:0, r:27, color:0x7dd3fc, reqLvl:28, tier:5, enemy:'Awakened Ice Adm',count:2, hp:1250, dmg:58, xp:740, cash:2100, eColor:0x0284c7 },
+    { id:'s2_forgot',  name:'Forgotten Island', x:25,   z:105,  y:0, r:28, color:0x0d9488, reqLvl:29, tier:5, enemy:'Tide Keeper',     count:2, hp:1400, dmg:62, xp:820, cash:2400, eColor:0x115e59 }
+  ]},
+  3: { name:'3rd Sea', sky:0x0f172a, ocean:0x1e1b4b, islands:[
+    { id:'s3_port',    name:'Port Town',        x:0,    z:0,    y:0, r:28, color:0xf59e0b, reqLvl:30, tier:5, enemy:'Stone Boss',      count:2, hp:1600, dmg:68, xp:900,  cash:2700, eColor:0xb45309, hub:true },
+    { id:'s3_hydra',   name:'Hydra Island',     x:85,   z:0,    y:0, r:29, color:0x059669, reqLvl:32, tier:5, enemy:'Island Empress',  count:2, hp:1850, dmg:74, xp:1020, cash:3100, eColor:0x047857 },
+    { id:'s3_tree',    name:'Great Tree',       x:145,  z:-75,  y:0, r:30, color:0x22c55e, reqLvl:34, tier:5, enemy:'Kilo Admiral',    count:2, hp:2100, dmg:80, xp:1150, cash:3500, eColor:0x15803d },
+    { id:'s3_turtle',  name:'Floating Turtle',  x:60,   z:-135, y:0, r:32, color:0x65a30d, reqLvl:36, tier:6, enemy:'Captain Elephant',count:2, hp:2400, dmg:88, xp:1300, cash:4000, eColor:0x3f6212 },
+    { id:'s3_castle',  name:'Castle on the Sea',x:-45,  z:-115, y:0, r:29, color:0xe2e8f0, reqLvl:38, tier:6, enemy:'rip_indra Boss',  count:1, hp:3000, dmg:96, xp:1550, cash:4800, eColor:0x4338ca, hub:true },
+    { id:'s3_haunted', name:'Haunted Castle',   x:-120, z:-35,  y:0, r:28, color:0x312e81, reqLvl:40, tier:6, enemy:'Soul Reaper',     count:2, hp:3200, dmg:105,xp:1750, cash:5400, eColor:0x7e22ce },
+    { id:'s3_treats',  name:'Sea of Treats',    x:-100, z:75,   y:0, r:32, color:0xf9a8d4, reqLvl:42, tier:6, enemy:'Cake Queen',      count:2, hp:3600, dmg:115,xp:2000, cash:6200, eColor:0xec4899 },
+    { id:'s3_tiki',    name:'Tiki Outpost',     x:10,   z:110,  y:0, r:29, color:0xea580c, reqLvl:45, tier:6, enemy:'Leviathan Boss',  count:1, hp:4500, dmg:130,xp:2500, cash:8000, eColor:0x0284c7 }
+  ]}
+};
+
+const TRADE_OFFERS = [
+  { trader:'LuffyFan99', wantFruit:'Flame', giveCash:450, label:'Gives $450 Cash for your Flame Fruit' },
+  { trader:'AceFire',    wantCash:450, giveFruit:'Ice', label:'Gives Ice Fruit for $450 Cash' },
+  { trader:'AkainuBoss', wantFruit:'Ice', giveFruit:'Magma', extraCashCost:200, label:'Gives Magma Fruit for Ice + $200' },
+  { trader:'KizaruPro',  wantFruit:'Magma', giveFruit:'Light', extraCashCost:250, label:'Gives Light Fruit for Magma + $250' },
+  { trader:'Katakuri',   wantFruit:'Light', giveFruit:'Dough', extraCashCost:800, label:'Gives Mythical Dough for Light + $800' }
+];
+
+/* =========================================================
+   AUTH & WEBSOCKET MULTIPLAYER
+========================================================= */
+let currentUser = null, playerData = null, ws = null;
+const remotePlayers = new Map(); // username -> { data, group, boat, targetPos, targetYaw }
+
+async function authAction(mode) {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-err');
+  try {
+    const res = await fetch('/api/' + mode, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const json = await res.json();
+    if (!res.ok) { errEl.textContent = json.error; return; }
+    currentUser = json.username;
+    playerData = json.data;
+    document.getElementById('login-modal').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    updateHUD();
+    if (!gameInitialized) initGame();
+    connectWS();
+    showToast(`Welcome, ${currentUser}!`);
+  } catch (e) {
+    errEl.textContent = 'Cannot reach server. Make sure node server.js is running!';
+  }
+}
+
+async function saveAccount(showMsg = false) {
+  if (!currentUser || !playerData) return;
+  await fetch('/api/save', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: currentUser, data: playerData })
+  });
+  if (showMsg) showToast('💾 Progress Saved to Server!');
+}
+function logout() { saveAccount(false); location.reload(); }
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({
+      type: 'join', username: currentUser, sea: playerData.sea,
+      x: playerPos.x, y: playerPos.y, z: playerPos.z,
+      level: playerData.level, fruit: playerData.equippedFruit
+    }));
+  };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'snapshot') {
+      msg.players.forEach(upsertRemotePlayer);
+      refreshOnlineBox();
+    }
+    if (msg.type === 'player_join') {
+      upsertRemotePlayer(msg.player);
+      refreshOnlineBox();
+      showToast(`👋 ${msg.player.username} joined the game!`);
+    }
+    if (msg.type === 'player_state') {
+      upsertRemotePlayer(msg.player);
+    }
+    if (msg.type === 'player_leave') {
+      removeRemotePlayer(msg.username);
+      refreshOnlineBox();
+      showToast(`${msg.username} left.`);
+    }
+    if (msg.type === 'player_vfx' && msg.sea === playerData.sea) {
+      spawnBurst(new THREE.Vector3(msg.vfx.x, msg.vfx.y, msg.vfx.z), msg.vfx.color, 14);
+    }
+    if (msg.type === 'trade_incoming') {
+      showIncomingTrade(msg);
+    }
+    if (msg.type === 'trade_finalized') {
+      applyTradeResult(msg.wantFruit, msg.wantCash, msg.offerFruit, msg.offerCash);
+      showToast(`🤝 Live trade completed with ${msg.by}!`);
+    }
+  };
+  setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN && playerData) {
+      ws.send(JSON.stringify({
+        type: 'state', sea: playerData.sea,
+        x: playerPos.x, y: playerPos.y, z: playerPos.z,
+        yaw: playerYaw, level: playerData.level,
+        fruit: playerData.equippedFruit, inBoat, swinging: swingTimer > 0
+      }));
+    }
+  }, 60);
+}
+
+function makeNameTag(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(10, 12, 236, 40);
+  ctx.font = 'bold 24px Segoe UI'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
+  ctx.fillText(text, 128, 40);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+  sp.scale.set(4.5, 1.1, 1); sp.position.y = 4.2;
+  return sp;
+}
+
+function upsertRemotePlayer(p) {
+  if (!scene || p.username === currentUser) return;
+  let rp = remotePlayers.get(p.username);
+  if (!rp) {
+    const group = createBlockyCharacter(0x10b981, 0x1e293b, 0xfde68a, 1);
+    group.add(makeNameTag(`${p.username} (Lv.${p.level})`));
+    scene.add(group);
+    const boat = createBoatMesh();
+    boat.visible = false;
+    scene.add(boat);
+    rp = { data: p, group, boat, targetPos: new THREE.Vector3(p.x, p.y, p.z) };
+    remotePlayers.set(p.username, rp);
+  }
+  rp.data = p;
+  rp.targetPos.set(p.x, p.y, p.z);
+  const visibleInSea = p.sea === playerData.sea;
+  rp.group.visible = visibleInSea;
+  rp.boat.visible = visibleInSea && p.inBoat;
+}
+
+function removeRemotePlayer(username) {
+  const rp = remotePlayers.get(username);
+  if (!rp) return;
+  scene.remove(rp.group); scene.remove(rp.boat);
+  remotePlayers.delete(username);
+}
+
+function refreshOnlineBox() {
+  document.getElementById('online-count').textContent = 1 + remotePlayers.size;
+  const names = [currentUser + ' (You)', ...Array.from(remotePlayers.keys())];
+  document.getElementById('online-names').textContent = names.join(', ');
+}
+
+/* =========================================================
+   MATH & ELA ENGINE (TIERS 1-6)
+========================================================= */
+function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+function makeChoices(correct, wrongs) {
+  const u = []; for (const w of wrongs) if (w !== correct && !u.includes(w)) u.push(w);
+  while (u.length < 3) u.push(typeof correct === 'number' ? correct + randInt(1, 9) : 'None of the above');
+  const all = shuffle([correct, ...u.slice(0, 3)]);
+  return { choices: all.map(String), answerIdx: all.indexOf(correct) };
+}
+function generateMathQuestion(tier) {
+  if (tier === 1) {
+    const a = randInt(7, 25), b = randInt(4, 19), ans = a + b;
+    return { subject:'MATH', tier, q:`What is ${a} + ${b}?`, ...makeChoices(ans,[ans+2,ans-3,ans+10]), exp:`Add ${a} and ${b}: ${a} + ${b} = ${ans}.` };
+  }
+  if (tier === 2) {
+    const a = randInt(3, 9), b = randInt(3, 8), c = randInt(2, 6), ans = a + b * c;
+    return { subject:'MATH', tier, q:`Order of Operations: ${a} + ${b} × ${c}`, ...makeChoices(ans,[(a+b)*c, a*b+c, ans+5]), exp:`Multiply first: ${b} × ${c} = ${b*c}. Then add ${a}: ${ans}.` };
+  }
+  if (tier === 3) {
+    const x = randInt(3, 12), m = randInt(2, 6), b = randInt(3, 14), rhs = m * x + b;
+    return { subject:'MATH', tier, q:`Solve for x: ${m}x + ${b} = ${rhs}`, ...makeChoices(x,[x+2,x-1,Math.round(rhs/m)]), exp:`Subtract ${b} (${m}x = ${rhs-b}), then divide by ${m}: x = ${x}.` };
+  }
+  if (tier === 4) {
+    const pct = [15, 20, 25, 30, 40][randInt(0,4)], base = randInt(3,12)*20, ans = (pct/100)*base;
+    return { subject:'MATH', tier, q:`What is ${pct}% of ${base}?`, ...makeChoices(ans,[ans+10,base-ans,ans+5]), exp:`${pct/100} × ${base} = ${ans}.` };
+  }
+  if (tier === 5) {
+    const x1 = randInt(1,5), y1 = randInt(2,8), m = randInt(2,6), x2 = x1 + randInt(2,4), y2 = y1 + m*(x2-x1);
+    return { subject:'MATH', tier, q:`Slope between (${x1}, ${y1}) and (${x2}, ${y2})?`, ...makeChoices(m,[m+1,m-1,x2-x1]), exp:`(${y2}-${y1})/(${x2}-${x1}) = ${m}.` };
+  }
+  const r1 = randInt(2, 7), r2 = randInt(2, 7), bSum = r1 + r2, cProd = r1 * r2;
+  return { subject:'MATH', tier:6, q:`If x² - ${bSum}x + ${cProd} = 0, what is the SUM of the two solutions?`, ...makeChoices(bSum,[cProd, bSum+2, bSum-1]), exp:`(x-${r1})(x-${r2})=0 → x=${r1} or ${r2}. Sum = ${bSum}.` };
+}
+const ELA_BANK = {
+  1: [{ q:'Which word is a VERB in: "The pirate jumped onto the ship."', choices:['pirate','jumped','onto','ship'], answerIdx:1, exp:'"Jumped" is the action word (verb).' },
+      { q:'What is a SYNONYM for "brave"?', choices:['scared','courageous','sleepy','tiny'], answerIdx:1, exp:'"Courageous" means brave.' }],
+  2: [{ q:'What does "re-" mean in "rebuild"?', choices:['not','before','again','under'], answerIdx:2, exp:'"Re-" means again.' },
+      { q:'Choose the correct verb: "The crew ___ ready to sail."', choices:['is','are','were be','am'], answerIdx:0, exp:'"Crew" as one group takes "is".' }],
+  3: [{ q:'"The waves danced across the ocean." Which device is this?', choices:['Simile','Personification','Hyperbole','Idiom'], answerIdx:1, exp:'Giving human actions to waves is personification.' },
+      { q:'"He fought like a tiger." Which device is this?', choices:['Metaphor','Simile','Alliteration','Irony'], answerIdx:1, exp:'Comparing using "like" or "as" is a simile.' }],
+  4: [{ q:'Which punctuation joins two full sentences before "however"?', choices:['Comma (,)','Semicolon (;)','Colon (:)','Apostrophe (\')'], answerIdx:1, exp:'Use a semicolon (;) before "however" between two independent clauses.' },
+      { q:'What is the "theme" of a story?', choices:['Character list','The central message about life','Weather','Chapter titles'], answerIdx:1, exp:'Theme is the central life lesson or message.' }],
+  5: [{ q:'Why include a counterclaim in an argument essay?', choices:['Confuse readers','Address & refute opposing views','Add length','Change topics'], answerIdx:1, exp:'Addressing counterclaims strengthens your argument.' },
+      { q:'What does "resilient" mean in: "Even after losing, the resilient team kept trying."', choices:['Recovering quickly from setbacks','Angry','Lazy','Forgetful'], answerIdx:0, exp:'Context clues show resilient means bouncing back.' }],
+  6: [{ q:'Which rhetorical appeal uses logic and data?', choices:['Ethos','Pathos','Logos','Hyperbole'], answerIdx:2, exp:'Logos appeals to logic and evidence.' },
+      { q:'Tone of: "Despite the wreckage, a faint beacon of hope flickered."', choices:['Cynical','Optimistic yet cautious','Sarcastic','Apathetic'], answerIdx:1, exp:'"Faint beacon of hope" shows cautious optimism.' }]
+};
+function getQuizQuestion(tier) {
+  const t = Math.max(1, Math.min(6, tier));
+  if (Math.random() < 0.55) return generateMathQuestion(t);
+  const arr = ELA_BANK[t]; return { subject:'ELA', tier:t, ...arr[randInt(0, arr.length-1)] };
+}
+
+let pendingQuiz = null, quizResolved = false;
+function triggerQuiz(type, tier, titleText, onPass, onFail) {
+  paused = true; quizResolved = false;
+  const qObj = getQuizQuestion(tier);
+  pendingQuiz = { qObj, onPass, onFail, passed:false };
+  document.getElementById('quiz-context').textContent = titleText;
+  const b = document.getElementById('quiz-badge');
+  b.textContent = `${qObj.subject} • TIER ${qObj.tier}`;
+  b.className = 'quiz-badge ' + (qObj.subject === 'MATH' ? 'badge-math' : 'badge-ela');
+  document.getElementById('quiz-question').textContent = qObj.q;
+  const div = document.getElementById('quiz-choices'); div.innerHTML = '';
+  qObj.choices.forEach((c, i) => {
+    const btn = document.createElement('button'); btn.className = 'choice-btn';
+    btn.textContent = `${String.fromCharCode(65+i)}) ${c}`;
+    btn.onclick = () => answerQuiz(i); div.appendChild(btn);
+  });
+  document.getElementById('explanation-box').style.display = 'none';
+  document.getElementById('quiz-modal').style.display = 'flex';
+}
+function answerQuiz(idx) {
+  if (quizResolved) return; quizResolved = true;
+  const { qObj } = pendingQuiz; pendingQuiz.passed = idx === qObj.answerIdx;
+  document.querySelectorAll('#quiz-choices .choice-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === qObj.answerIdx) b.style.borderColor = '#22c55e'; else if (i === idx) b.style.borderColor = '#ef4444';
+  });
+  const exp = document.getElementById('explanation-box');
+  exp.style.display = 'block'; exp.className = pendingQuiz.passed ? 'success' : '';
+  document.getElementById('exp-title').textContent = pendingQuiz.passed ? '✅ Correct!' : '❌ Wrong — Here is why:';
+  document.getElementById('explanation-text').innerHTML = pendingQuiz.passed ? qObj.exp : `<b>Correct Answer:</b> ${qObj.choices[qObj.answerIdx]}<br><br>${qObj.exp}`;
+}
+function finishQuizModal() {
+  document.getElementById('quiz-modal').style.display = 'none'; paused = false;
+  if (pendingQuiz.passed) pendingQuiz.onPass(); else pendingQuiz.onFail();
+  saveAccount(false); updateHUD();
+}
+
+/* =========================================================
+   THREE.JS WORLD, BOATS, COMBAT, ENEMIES
+========================================================= */
+let scene, camera, renderer, seaGroup, oceanMesh;
+let gameInitialized = false, paused = false;
+let playerGroup, boatMesh, inBoat = false;
+let playerPos = new THREE.Vector3(0, 2, 10), playerVel = new THREE.Vector3();
+let playerYaw = 0, camYaw = 0, camPitch = 0.42;
+let onGround = false, jumpsLeft = 2, playerHP = 100, playerMaxHP = 100;
+const keys = {};
+let isRightDragging = false, lastMouseX = 0, lastMouseY = 0;
+let skillCooldowns = [0,0,0], meleeCooldown = 0, swingTimer = 0;
+let enemies = [], npcs = [], currentIslands = [], projectiles = [], vfxParticles = [];
+
+function createBlockyCharacter(shirtColor, pantsColor, headColor = 0xfde68a, scale = 1) {
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1*scale, 1.3*scale, 0.6*scale), new THREE.MeshStandardMaterial({ color: shirtColor }));
+  torso.position.y = 1.65*scale; g.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.85*scale, 0.85*scale, 0.85*scale), new THREE.MeshStandardMaterial({ color: headColor }));
+  head.position.y = 2.75*scale; g.add(head);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.4*scale, 1.2*scale, 0.4*scale), new THREE.MeshStandardMaterial({ color: headColor }));
+  armL.position.set(-0.8*scale, 1.65*scale, 0);
+  const armR = armL.clone(); armR.position.x = 0.8*scale; g.add(armL, armR);
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.48*scale, 1.0*scale, 0.48*scale), new THREE.MeshStandardMaterial({ color: pantsColor }));
+  legL.position.set(-0.28*scale, 0.5*scale, 0);
+  const legR = legL.clone(); legR.position.x = 0.28*scale; g.add(legL, legR);
+  g.userData.limbs = { armL, armR, legL, legR };
+  return g;
+}
+
+function createBoatMesh() {
+  const b = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 6.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+  mast.position.y = 2.5;
+  const sail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.15), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  sail.position.set(0, 3.1, 0.2);
+  b.add(hull, mast, sail);
+  return b;
+}
+
+function loadSea(seaNum) {
+  playerData.sea = seaNum;
+  if (seaGroup) scene.remove(seaGroup);
+  seaGroup = new THREE.Group(); scene.add(seaGroup);
+  enemies = []; npcs = []; currentIslands = [];
+  const sDef = SEAS[seaNum];
+  scene.background = new THREE.Color(sDef.sky);
+  scene.fog = new THREE.Fog(sDef.sky, 90, 320);
+  oceanMesh.material.color.setHex(sDef.ocean);
+
+  sDef.islands.forEach(isl => {
+    currentIslands.push(isl);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(isl.r, isl.r*1.08, 4, 24), new THREE.MeshStandardMaterial({ color: isl.color }));
+    cyl.position.set(isl.x, isl.y - 1.5, isl.z); seaGroup.add(cyl);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(isl.r+2.2, isl.r+3, 1.4, 24), new THREE.MeshStandardMaterial({ color: isl.sky ? 0xffffff : 0xfde047 }));
+    rim.position.set(isl.x, isl.y - 2.3, isl.z); seaGroup.add(rim);
+
+    if (isl.sky) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      pad.position.set(isl.x + isl.r + 6, 0.2, isl.z); seaGroup.add(pad);
+      isl.jumpPad = { x: isl.x + isl.r + 6, z: isl.z };
+    }
+    for (let i = 0; i < 4; i++) {
+      const ang = (i/4)*Math.PI*2 + isl.x;
+      const tx = isl.x + Math.cos(ang)*(isl.r*0.65), tz = isl.z + Math.sin(ang)*(isl.r*0.65);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5, 1.4), new THREE.MeshStandardMaterial({ color: isl.hub ? 0x64748b : 0x78350f }));
+      p.position.set(tx, isl.y + 3, tz);
+      const top = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3), new THREE.MeshStandardMaterial({ color: isl.hub ? 0xfacc15 : 0x16a34a }));
+      top.position.set(tx, isl.y + 6.2, tz);
+      seaGroup.add(p, top);
+    }
+    if (isl.enemy) {
+      addNPC(isl.x - 6, isl.z + 8, isl.y, 0xfacc15, 'quest', `Quest: ${isl.name}`, isl);
+      for (let k = 0; k < isl.count; k++) {
+        const ang = (k/isl.count)*Math.PI*2;
+        addEnemy(isl.enemy, isl.x + Math.cos(ang)*(isl.r*0.45), isl.z + Math.sin(ang)*(isl.r*0.45), isl.y, isl.hp, isl.dmg, isl.xp, isl.eColor, isl.count===1?1.85:1.15);
+      }
+    }
+    if (isl.hub || isl.id === 's1_starter') {
+      addNPC(isl.x + 6, isl.z + 8, isl.y, 0xa855f7, 'shop', 'Fruit Gacha & Shop');
+      addNPC(isl.x, isl.z + 11, isl.y, 0x22c55e, 'trade', 'Trading Post (Live + NPC)');
+      addNPC(isl.x - 10, isl.z + 12, isl.y, 0x0ea5e9, 'sea', 'Sea Captain (1st/2nd/3rd Sea)');
+    }
+  });
+  const start = sDef.islands[0];
+  playerPos.set(start.x, start.y + 2, start.z + 12);
+  inBoat = false; boatMesh.visible = false; updateHUD();
+}
+
+function addNPC(x, z, y, color, role, label, islandRef = null) {
+  const mesh = createBlockyCharacter(color, 0x1e293b, 0xfef08a, 1.1);
+  mesh.position.set(x, y + 0.5, z); seaGroup.add(mesh);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.8, 20), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI/2; ring.position.set(x, y + 0.55, z); seaGroup.add(ring);
+  npcs.push({ mesh, x, z, y, role, label, islandRef });
+}
+
+function addEnemy(type, x, z, y, maxHP, dmg, xpReward, shirtColor, scale) {
+  const mesh = createBlockyCharacter(shirtColor, 0x111827, 0xfca5a5, scale);
+  mesh.position.set(x, y + 0.5, z); seaGroup.add(mesh);
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.3), new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide }));
+  hpBg.position.y = 3.7 * scale;
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+  hpFill.position.z = 0.02; hpBg.add(hpFill); mesh.add(hpBg);
+  enemies.push({ type, mesh, homeX:x, homeZ:z, homeY:y, hp:maxHP, maxHP, dmg, xpReward, scale, hpBg, hpFill, dead:false, respawnTimer:0, atkCooldown:0 });
+}
+
+function initGame() {
+  gameInitialized = true;
+  const canvas = document.getElementById('game-canvas');
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+  const sun = new THREE.DirectionalLight(0xfffbeb, 0.85); sun.position.set(50, 90, 40); scene.add(sun);
+  oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+  oceanMesh.rotation.x = -Math.PI/2; oceanMesh.position.y = -0.5; scene.add(oceanMesh);
+
+  playerGroup = createBlockyCharacter(0x2563eb, 0x1e293b, 0xfde68a, 1);
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  hat.position.y = 3.22; playerGroup.add(hat); scene.add(playerGroup);
+
+  boatMesh = createBoatMesh(); boatMesh.visible = false; scene.add(boatMesh);
+  loadSea(playerData.sea || 1);
+  setupInputs();
+  animate();
+}
+
+function setupInputs() {
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true; if (paused) return;
+    if (e.code === 'Space' && jumpsLeft > 0) { playerVel.y = 15; onGround = false; jumpsLeft--; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      playerPos.addScaledVector(fwd, 6); spawnBurst(playerPos, 0x38bdf8, 8);
+    }
+    if (e.code === 'KeyB') { inBoat = !inBoat; boatMesh.visible = inBoat; if (inBoat) playerPos.y = Math.max(playerPos.y, 0.5); }
+    if (e.code === 'KeyZ') useSkill(0);
+    if (e.code === 'KeyX') useSkill(1);
+    if (e.code === 'KeyC') useSkill(2);
+    if (e.code === 'KeyF') tryInteractNPC();
+    if (e.code === 'KeyM') openMapModal();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  const canvas = document.getElementById('game-canvas');
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => {
+    if (paused) return;
+    if (e.button === 2) { isRightDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY; }
+    else if (e.button === 0) performMelee();
+  });
+  window.addEventListener('mouseup', e => { if (e.button === 2) isRightDragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!isRightDragging) return;
+    camYaw -= (e.clientX - lastMouseX) * 0.006;
+    camPitch = Math.max(0.15, Math.min(1.1, camPitch + (e.clientY - lastMouseY) * 0.005));
+    lastMouseX = e.clientX; lastMouseY = e.clientY;
+  });
+}
+
+function sendVFX(pos, color) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'vfx', vfx: { x: pos.x, y: pos.y, z: pos.z, color } }));
+  }
+}
+
+function performMelee() {
+  if (meleeCooldown > 0 || paused) return;
+  meleeCooldown = 0.35; swingTimer = 0.2;
+  const dmg = 16 + playerData.level * 12;
+  const forward = new THREE.Vector3(Math.sin(playerYaw), 0, Math.cos(playerYaw));
+  const hitCenter = playerPos.clone().addScaledVector(forward, 2.8);
+  spawnBurst(hitCenter.clone().add(new THREE.Vector3(0,1.5,0)), 0xffffff, 6);
+  sendVFX(hitCenter, 0xffffff);
+  enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(hitCenter) < 4.2*en.scale) damageEnemy(en, dmg); });
+}
+
+function useSkill(idx) {
+  if (paused) return;
+  if (!playerData.equippedFruit) return showToast('Buy & equip a Blox Fruit first!');
+  if (skillCooldowns[idx] > 0) return;
+  const fruit = FRUITS[playerData.equippedFruit], sk = fruit.skills[idx];
+  skillCooldowns[idx] = sk.cd;
+  const dmg = Math.round(sk.dmg + playerData.level * 18);
+  const dir = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
+  playerYaw = Math.atan2(dir.x, dir.z); swingTimer = 0.3;
+  sendVFX(playerPos, fruit.color);
+
+  if (sk.type === 'proj') {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 12), new THREE.MeshBasicMaterial({ color: fruit.color }));
+    ball.position.copy(playerPos).add(new THREE.Vector3(0,1.8,0)).addScaledVector(dir, 1.5);
+    scene.add(ball);
+    projectiles.push({ mesh: ball, vel: dir.multiplyScalar(42), dmg, aoe: sk.aoe, color: fruit.color, life: 1.2 });
+  } else if (sk.type === 'aoe') {
+    const ring = new THREE.Mesh(new THREE.SphereGeometry(sk.aoe, 14, 14), new THREE.MeshBasicMaterial({ color: fruit.color, wireframe: true }));
+    ring.position.copy(playerPos).add(new THREE.Vector3(0,1,0));
+    scene.add(ring); setTimeout(() => scene.remove(ring), 260);
+    spawnBurst(playerPos, fruit.color, 18);
+    enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(playerPos) <= sk.aoe + 2) damageEnemy(en, dmg); });
+  } else {
+    const target = playerPos.clone().addScaledVector(dir, 10);
+    const meteor = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8), new THREE.MeshBasicMaterial({ color: fruit.color }));
+    meteor.position.set(target.x, playerPos.y + 22, target.z); scene.add(meteor);
+    projectiles.push({ mesh: meteor, vel: new THREE.Vector3(0,-38,0), dmg, aoe: sk.aoe, color: fruit.color, life: 1.0, isMeteor: true, floorY: playerPos.y });
+  }
+}
+
+function damageEnemy(en, dmg) {
+  en.hp -= dmg;
+  spawnBurst(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)), 0xfacc15, 7);
+  const ratio = Math.max(0, en.hp / en.maxHP);
+  en.hpFill.scale.x = Math.max(0.001, ratio); en.hpFill.position.x = -(1 - ratio)*1.1;
+  if (en.hp <= 0) { en.dead = true; en.respawnTimer = 5; en.mesh.visible = false; onEnemyDefeated(en); }
+}
+
+function xpNeededFor(lvl) { return 80 + (lvl - 1) * 40; }
+function tierForLevel(lvl) { return lvl < 5 ? 1 : lvl < 10 ? 2 : lvl < 15 ? 3 : lvl < 24 ? 4 : lvl < 34 ? 5 : 6; }
+
+function onEnemyDefeated(en) {
+  showToast(`Defeated ${en.type}! +${en.xpReward} XP`);
+  playerData.xp += en.xpReward;
+  if (playerData.activeQuest && playerData.activeQuest.target === en.type) {
+    const q = playerData.activeQuest;
+    q.progress = Math.min(q.count, q.progress + 1);
+    if (q.progress >= q.count) {
+      triggerQuiz('quest', q.tier, `QUEST COMPLETE: ${q.title} — Answer to win $${q.cash}!`,
+        () => { playerData.cash += q.cash; playerData.activeQuest = null; showToast(`💰 Quest Passed! +$${q.cash} Cash!`); },
+        () => { playerData.activeQuest.progress = 0; showToast('❌ Wrong answer! $0 earned & quest restarted!'); }
+      );
+    }
+  }
+  const needed = xpNeededFor(playerData.level);
+  if (playerData.xp >= needed && !paused) {
+    triggerQuiz('levelup', tierForLevel(playerData.level), `⬆️ LEVEL UP GATE (Lv.${playerData.level} → Lv.${playerData.level + 1})`,
+      () => { playerData.xp -= needed; playerData.level++; playerMaxHP = 100 + (playerData.level-1)*35; playerHP = playerMaxHP; showToast(`🎉 LEVEL UP! Lv.${playerData.level}!`); },
+      () => { playerData.xp = Math.floor(needed * 0.75); showToast('📚 Defeat 1 more enemy to retry Level Up!'); }
+    );
+  }
+  updateHUD();
+}
+
+function spawnBurst(pos, color, count) {
+  for (let i = 0; i < count; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.3), new THREE.MeshBasicMaterial({ color }));
+    p.position.copy(pos); scene.add(p);
+    vfxParticles.push({ mesh:p, vel:new THREE.Vector3((Math.random()-0.5)*11, Math.random()*9, (Math.random()-0.5)*11), life:0.42 });
+  }
+}
+
+/* =========================================================
+   NPCs, LIVE TRADING, MAPS
+========================================================= */
+function getNearestNPC() {
+  let best = null, bestD = 6;
+  for (const n of npcs) {
+    const d = Math.hypot(playerPos.x - n.x, playerPos.z - n.z);
+    if (d < bestD && Math.abs(playerPos.y - n.y) < 6) { bestD = d; best = n; }
+  }
+  return best;
+}
+function tryInteractNPC() {
+  const n = getNearestNPC(); if (!n) return;
+  if (n.role === 'quest') openQuestModal(n.islandRef);
+  if (n.role === 'shop') openShopModal();
+  if (n.role === 'trade') openTradeModal();
+  if (n.role === 'sea') openSeaModal();
+}
+
+function openQuestModal(isl) {
+  paused = true;
+  document.getElementById('quest-modal-title').textContent = `📜 ${isl.name} Quest Master`;
+  const list = document.getElementById('quest-list'); list.innerHTML = '';
+  const locked = playerData.level < isl.reqLvl;
+  const card = document.createElement('div'); card.className = 'item-card';
+  card.innerHTML = `<div><h4>Defeat ${isl.enemy}s <span style="color:#4ade80;">($${isl.cash})</span></h4><p>Defeat ${isl.count} ${isl.enemy}(s) • Tier ${isl.tier} Math/ELA • Req Lv.${isl.reqLvl}</p></div><button class="btn ${locked?'btn-gray':'btn-green'}" ${locked?'disabled':''}>${locked?'Lv.'+isl.reqLvl:'Accept'}</button>`;
+  card.querySelector('button').onclick = () => {
+    playerData.activeQuest = { title:`${isl.name}: ${isl.enemy}`, target:isl.enemy, count:isl.count, progress:0, cash:isl.cash, tier:isl.tier };
+    closeModal('quest-modal'); updateHUD(); saveAccount(false); showToast(`Quest Accepted: ${isl.name}!`);
+  };
+  list.appendChild(card); document.getElementById('quest-modal').style.display = 'flex';
+}
+
+function openShopModal() {
+  paused = true;
+  const list = document.getElementById('shop-list'); list.innerHTML = '';
+  Object.keys(FRUITS).forEach(k => {
+    const f = FRUITS[k], owned = playerData.inventory.includes(k);
+    const card = document.createElement('div'); card.className = 'item-card';
+    card.innerHTML = `<div><h4>${f.name} <span style="color:#facc15;">(${f.rarity})</span></h4><p>${f.skills.map(s=>s.name).join(', ')}</p></div><button class="btn ${owned?'btn-gray':'btn-green'}">${owned?'Owned':'$'+f.price}</button>`;
+    card.querySelector('button').onclick = () => {
+      if (owned || playerData.cash < f.price) return showToast(owned ? 'Already owned!' : 'Need more Cash!');
+      playerData.cash -= f.price; playerData.inventory.push(k); playerData.equippedFruit = k;
+      saveAccount(false); updateHUD(); openShopModal(); showToast(`Equipped ${f.name}!`);
+    };
+    list.appendChild(card);
+  });
+  document.getElementById('shop-modal').style.display = 'flex';
+}
+function rollGacha() {
+  if (playerData.cash < 300) return showToast('Need $300 Cash!');
+  playerData.cash -= 300;
+  const keys = Object.keys(FRUITS), rolled = keys[randInt(0, keys.length - 1)];
+  if (!playerData.inventory.includes(rolled)) playerData.inventory.push(rolled);
+  playerData.equippedFruit = rolled; saveAccount(false); updateHUD(); openShopModal();
+  showToast(`🎲 Gacha Rolled: ${FRUITS[rolled].name}!`);
+}
+function openInventoryModal() {
+  paused = true;
+  const list = document.getElementById('inv-list'); list.innerHTML = '';
+  if (!playerData.inventory.length) list.innerHTML = '<p style="color:#94a3b8;">No fruits yet!</p>';
+  playerData.inventory.forEach(k => {
+    const f = FRUITS[k], eq = playerData.equippedFruit === k;
+    const card = document.createElement('div'); card.className = 'item-card';
+    card.innerHTML = `<div><h4>${f.name}</h4><p>${f.rarity}</p></div><button class="btn ${eq?'btn-amber':'btn-green'}">${eq?'Equipped':'Equip'}</button>`;
+    card.querySelector('button').onclick = () => { playerData.equippedFruit = k; saveAccount(false); updateHUD(); openInventoryModal(); };
+    list.appendChild(card);
+  });
+  document.getElementById('inv-modal').style.display = 'flex';
+}
+
+function openTradeModal() {
+  paused = true;
+  // Populate live trade dropdowns
+  const targetSel = document.getElementById('trade-target'); targetSel.innerHTML = '';
+  if (remotePlayers.size === 0) {
+    targetSel.innerHTML = '<option value="">No other players online right now</option>';
+  } else {
+    remotePlayers.forEach((_, uname) => { targetSel.innerHTML += `<option value="${uname}">${uname}</option>`; });
+  }
+  const offerSel = document.getElementById('trade-offer-fruit'); offerSel.innerHTML = '<option value="">None</option>';
+  playerData.inventory.forEach(f => { offerSel.innerHTML += `<option value="${f}">${FRUITS[f].name}</option>`; });
+  const wantSel = document.getElementById('trade-want-fruit'); wantSel.innerHTML = '<option value="">None</option>';
+  Object.keys(FRUITS).forEach(f => { wantSel.innerHTML += `<option value="${f}">${FRUITS[f].name}</option>`; });
+
+  const list = document.getElementById('trade-list'); list.innerHTML = '';
+  TRADE_OFFERS.forEach(tr => {
+    const card = document.createElement('div'); card.className = 'item-card';
+    card.innerHTML = `<div><h4>🏴‍☠️ ${tr.trader}</h4><p>${tr.label}</p></div><button class="btn btn-green">Trade</button>`;
+    card.querySelector('button').onclick = () => {
+      if (tr.wantFruit && !playerData.inventory.includes(tr.wantFruit)) return showToast(`Need ${FRUITS[tr.wantFruit].name}!`);
+      const cost = (tr.wantCash || 0) + (tr.extraCashCost || 0);
+      if (playerData.cash < cost) return showToast(`Need $${cost} Cash!`);
+      applyTradeResult(tr.wantFruit, cost, tr.giveFruit, tr.giveCash || 0);
+      showToast(`🤝 Traded with ${tr.trader}!`);
+    };
+    list.appendChild(card);
+  });
+  document.getElementById('trade-modal').style.display = 'flex';
+}
+
+function sendLiveTrade() {
+  const to = document.getElementById('trade-target').value;
+  if (!to) return showToast('No online player selected!');
+  const offerFruit = document.getElementById('trade-offer-fruit').value || null;
+  const offerCash = Math.max(0, parseInt(document.getElementById('trade-offer-cash').value) || 0);
+  const wantFruit = document.getElementById('trade-want-fruit').value || null;
+  const wantCash = Math.max(0, parseInt(document.getElementById('trade-want-cash').value) || 0);
+  if (offerCash > playerData.cash) return showToast('Not enough Cash!');
+  ws.send(JSON.stringify({ type:'trade_offer', to, offerFruit, offerCash, wantFruit, wantCash }));
+  showToast(`📤 Sent live trade offer to ${to}!`);
+  closeModal('trade-modal');
+}
+
+let incomingTrade = null;
+function showIncomingTrade(msg) {
+  incomingTrade = msg;
+  const offTxt = `${msg.offerFruit ? FRUITS[msg.offerFruit].name : ''} ${msg.offerCash ? '$'+msg.offerCash : ''}`.trim() || 'Nothing';
+  const wantTxt = `${msg.wantFruit ? FRUITS[msg.wantFruit].name : ''} ${msg.wantCash ? '$'+msg.wantCash : ''}`.trim() || 'Nothing';
+  document.getElementById('incoming-trade-text').innerHTML = `<b>${msg.from}</b> offers <b>${offTxt}</b> for your <b>${wantTxt}</b>.`;
+  document.getElementById('incoming-trade-modal').style.display = 'flex';
+}
+function acceptIncomingTrade() {
+  const m = incomingTrade;
+  if (m.wantFruit && !playerData.inventory.includes(m.wantFruit)) return showToast('You do not have that fruit!');
+  if (playerData.cash < (m.wantCash || 0)) return showToast('Not enough Cash!');
+  applyTradeResult(m.wantFruit, m.wantCash || 0, m.offerFruit, m.offerCash || 0);
+  ws.send(JSON.stringify({ type:'trade_accept', to:m.from, offerFruit:m.offerFruit, offerCash:m.offerCash, wantFruit:m.wantFruit, wantCash:m.wantCash }));
+  closeModal('incoming-trade-modal');
+  showToast(`🤝 Live trade completed with ${m.from}!`);
+}
+
+function applyTradeResult(giveFruit, giveCash, getFruit, getCash) {
+  playerData.cash = playerData.cash - (giveCash || 0) + (getCash || 0);
+  if (giveFruit) {
+    playerData.inventory = playerData.inventory.filter(x => x !== giveFruit);
+    if (playerData.equippedFruit === giveFruit) playerData.equippedFruit = playerData.inventory[0] || null;
+  }
+  if (getFruit && !playerData.inventory.includes(getFruit)) {
+    playerData.inventory.push(getFruit); playerData.equippedFruit = getFruit;
+  }
+  saveAccount(false); updateHUD();
+}
+
+function openSeaModal() {
+  paused = true;
+  const list = document.getElementById('sea-list'); list.innerHTML = '';
+  [
+    { num:1, title:'1st Sea (13 Islands)', req:1, desc:'Starter Island → Fountain City' },
+    { num:2, title:'2nd Sea (9 Islands)',  req:SEA2_REQ_LVL, desc:'Kingdom of Rose → Forgotten Island' },
+    { num:3, title:'3rd Sea (8 Islands)',  req:SEA3_REQ_LVL, desc:'Port Town → Tiki Outpost' }
+  ].forEach(s => {
+    const unlocked = playerData.level >= s.req, cur = playerData.sea === s.num;
+    const card = document.createElement('div'); card.className = 'item-card';
+    card.innerHTML = `<div><h4>${s.title}</h4><p>${s.desc} • Unlock Lv.${s.req}</p></div><button class="btn ${cur?'btn-amber':unlocked?'btn-green':'btn-gray'}" ${!unlocked?'disabled':''}>${cur?'Here':unlocked?'Sail Here':'Locked'}</button>`;
+    card.querySelector('button').onclick = () => { if (!unlocked || cur) return; closeModal('sea-modal'); loadSea(s.num); saveAccount(false); };
+    list.appendChild(card);
+  });
+  document.getElementById('sea-modal').style.display = 'flex';
+}
+
+function openMapModal() {
+  paused = true;
+  const sDef = SEAS[playerData.sea || 1];
+  document.getElementById('map-title').textContent = `🗺️ ${sDef.name} — All Islands`;
+  const list = document.getElementById('map-list'); list.innerHTML = '';
+  sDef.islands.forEach(isl => {
+    const unlocked = playerData.level >= isl.reqLvl;
+    const dist = Math.round(Math.hypot(playerPos.x - isl.x, playerPos.z - isl.z));
+    const card = document.createElement('div'); card.className = 'item-card';
+    card.innerHTML = `<div><h4>${isl.name} (Lv.${isl.reqLvl}+)</h4><p>${isl.enemy ? isl.enemy + ' • $' + isl.cash : 'Safe Hub'} • ${dist}m away</p></div><button class="btn ${unlocked?'btn-teal':'btn-gray'}" ${!unlocked?'disabled':''}>${unlocked?'Fast-Sail':'Lv.'+isl.reqLvl}</button>`;
+    card.querySelector('button').onclick = () => { playerPos.set(isl.x, isl.y+2, isl.z+10); inBoat = false; boatMesh.visible = false; closeModal('map-modal'); };
+    list.appendChild(card);
+  });
+  document.getElementById('map-modal').style.display = 'flex';
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; paused = false; }
+
+function updateHUD() {
+  if (!playerData) return;
+  document.getElementById('player-name-hud').textContent = currentUser;
+  document.getElementById('lvl-hud').textContent = playerData.level;
+  document.getElementById('cash-hud').textContent = playerData.cash;
+  document.getElementById('fruit-hud').textContent = playerData.equippedFruit ? FRUITS[playerData.equippedFruit].name : 'No Fruit';
+  playerMaxHP = 100 + (playerData.level - 1) * 35;
+  document.getElementById('hp-fill').style.width = Math.max(0, (playerHP/playerMaxHP)*100) + '%';
+  document.getElementById('hp-label').textContent = `HP ${Math.ceil(playerHP)} / ${playerMaxHP}`;
+  const needed = xpNeededFor(playerData.level);
+  document.getElementById('xp-fill').style.width = Math.min(100, (playerData.xp/needed)*100) + '%';
+  document.getElementById('xp-label').textContent = `XP ${playerData.xp} / ${needed}`;
+  if (playerData.equippedFruit) {
+    FRUITS[playerData.equippedFruit].skills.forEach((sk, i) => {
+      const k = ['z','x','c'][i];
+      document.getElementById('icon-'+k).textContent = sk.icon;
+      document.getElementById('name-'+k).textContent = sk.name;
+    });
+  }
+  const qT = document.getElementById('quest-title'), qD = document.getElementById('quest-desc');
+  if (playerData.activeQuest) {
+    const q = playerData.activeQuest;
+    qT.textContent = `📜 ${q.title} ($${q.cash})`;
+    qD.textContent = `Defeated ${q.target}: ${q.progress} / ${q.count}`;
+  } else {
+    qT.textContent = 'No Active Quest';
+    qD.innerHTML = 'Talk to any Yellow Quest Master NPC (press <b>F</b>) to earn Cash!';
+  }
+}
+
+function showToast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.getElementById('toast-area').appendChild(el); setTimeout(() => el.remove(), 3200);
+}
+
+let lastTime = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now(), dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+  if (!paused) { updatePlayer(dt); updateRemotePlayers(dt); updateEnemies(dt); updateProjectiles(dt); updateVFX(dt); }
+  renderer.render(scene, camera);
+}
+
+function updateRemotePlayers(dt) {
+  remotePlayers.forEach(rp => {
+    rp.group.position.lerp(rp.targetPos, 0.25);
+    rp.group.rotation.y = rp.data.yaw || 0;
+    rp.boat.position.set(rp.group.position.x, 0, rp.group.position.z);
+    rp.boat.rotation.y = rp.data.yaw || 0;
+    const l = rp.group.userData.limbs;
+    l.armR.rotation.x = rp.data.swinging ? -1.8 : 0;
+  });
+}
+
+function updatePlayer(dt) {
+  if (keys['ArrowLeft']) camYaw += 2.2 * dt;
+  if (keys['ArrowRight']) camYaw -= 2.2 * dt;
+  meleeCooldown = Math.max(0, meleeCooldown - dt); swingTimer = Math.max(0, swingTimer - dt);
+  ['z','x','c'].forEach((k, i) => {
+    skillCooldowns[i] = Math.max(0, skillCooldowns[i] - dt);
+    const ov = document.getElementById('cd-'+k);
+    ov.style.display = skillCooldowns[i] > 0 ? 'flex' : 'none';
+    if (skillCooldowns[i] > 0) ov.textContent = skillCooldowns[i].toFixed(1);
+  });
+
+  let mx = 0, mz = 0;
+  if (keys['KeyW']) mz -= 1; if (keys['KeyS']) mz += 1;
+  if (keys['KeyA']) mx -= 1; if (keys['KeyD']) mx += 1;
+  const moving = mx !== 0 || mz !== 0;
+  if (moving) {
+    const ang = Math.atan2(mx, mz) + camYaw;
+    const speed = inBoat ? 32 : 14;
+    playerPos.x += Math.sin(ang) * speed * dt; playerPos.z += Math.cos(ang) * speed * dt;
+    playerYaw = ang;
+  }
+
+  let groundY = -0.35, nearestIslName = 'Open Ocean';
+  for (const isl of currentIslands) {
+    if (isl.jumpPad && Math.hypot(playerPos.x - isl.jumpPad.x, playerPos.z - isl.jumpPad.z) < 5) {
+      playerVel.y = 26; onGround = false; showToast('💨 Knock-Up Stream to Skylands!');
+    }
+    if (Math.hypot(playerPos.x - isl.x, playerPos.z - isl.z) <= isl.r + 2.5) {
+      groundY = isl.y + 0.5; nearestIslName = isl.name;
+    }
+  }
+  document.getElementById('location-banner').textContent = `🌊 ${SEAS[playerData.sea].name} • ${nearestIslName} ${inBoat ? '⛵' : ''}`;
+
+  if (inBoat) {
+    playerPos.y = Math.max(groundY, 0.25); playerVel.y = 0; jumpsLeft = 2;
+    boatMesh.position.set(playerPos.x, 0, playerPos.z); boatMesh.rotation.y = playerYaw;
+  } else {
+    playerVel.y -= 35 * dt; playerPos.y += playerVel.y * dt;
+    if (playerPos.y <= groundY) { playerPos.y = groundY; playerVel.y = 0; onGround = true; jumpsLeft = 2; }
+  }
+
+  playerGroup.position.copy(playerPos); playerGroup.rotation.y = playerYaw;
+  const l = playerGroup.userData.limbs;
+  if (moving && !inBoat) {
+    const t = performance.now() * 0.012;
+    l.legL.rotation.x = Math.sin(t)*0.6; l.legR.rotation.x = -Math.sin(t)*0.6;
+    l.armL.rotation.x = -Math.sin(t)*0.5; l.armR.rotation.x = swingTimer > 0 ? -1.8 : Math.sin(t)*0.5;
+  } else {
+    l.legL.rotation.x = 0; l.legR.rotation.x = 0; l.armL.rotation.x = 0; l.armR.rotation.x = swingTimer > 0 ? -1.8 : 0;
+  }
+
+  if (playerHP < playerMaxHP) {
+    playerHP = Math.min(playerMaxHP, playerHP + playerMaxHP * 0.03 * dt);
+    document.getElementById('hp-fill').style.width = (playerHP / playerMaxHP * 100) + '%';
+    document.getElementById('hp-label').textContent = `HP ${Math.ceil(playerHP)} / ${playerMaxHP}`;
+  }
+
+  const npc = getNearestNPC();
+  const promptEl = document.getElementById('interact-prompt');
+  promptEl.style.display = npc ? 'block' : 'none';
+  if (npc) promptEl.textContent = `Press [F] — ${npc.label}`;
+
+  const camDist = inBoat ? 18 : 14;
+  camera.position.set(
+    playerPos.x + Math.sin(camYaw)*Math.cos(camPitch)*camDist,
+    playerPos.y + 2.5 + Math.sin(camPitch)*camDist,
+    playerPos.z + Math.cos(camYaw)*Math.cos(camPitch)*camDist
+  );
+  camera.lookAt(playerPos.x, playerPos.y + 2, playerPos.z);
+}
+
+function updateEnemies(dt) {
+  enemies.forEach(en => {
+    if (en.dead) {
+      en.respawnTimer -= dt;
+      if (en.respawnTimer <= 0) {
+        en.dead = false; en.hp = en.maxHP; en.hpFill.scale.x = 1; en.hpFill.position.x = 0;
+        en.mesh.position.set(en.homeX, en.homeY + 0.5, en.homeZ); en.mesh.visible = true;
+      }
+      return;
+    }
+    en.hpBg.lookAt(camera.position);
+    en.atkCooldown = Math.max(0, en.atkCooldown - dt);
+    const dist = en.mesh.position.distanceTo(playerPos);
+    if (dist < 18 && Math.abs(en.mesh.position.y - playerPos.y) < 6) {
+      const dir = playerPos.clone().sub(en.mesh.position); dir.y = 0;
+      if (dir.length() > 2.5) {
+        dir.normalize(); en.mesh.position.addScaledVector(dir, 5.5 * dt);
+        en.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+      } else if (en.atkCooldown <= 0) {
+        en.atkCooldown = 1.4; playerHP -= en.dmg;
+        spawnBurst(playerPos.clone().add(new THREE.Vector3(0,1.5,0)), 0xef4444, 6);
+        if (playerHP <= 0) {
+          playerHP = playerMaxHP;
+          const home = SEAS[playerData.sea].islands[0];
+          playerPos.set(home.x, home.y + 2, home.z + 12);
+          showToast('💀 Knocked out! Respawned at Sea Starter Island.');
+        }
+        updateHUD();
+      }
+    }
+  });
+}
+
+function updateProjectiles(dt) {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i]; p.life -= dt; p.mesh.position.addScaledVector(p.vel, dt);
+    let hit = p.life <= 0 || (p.isMeteor && p.mesh.position.y <= (p.floorY || 0) + 0.6);
+    if (!hit) {
+      for (const en of enemies) {
+        if (!en.dead && en.mesh.position.distanceTo(p.mesh.position) < 2.6 * en.scale) { hit = true; break; }
+      }
+    }
+    if (hit) {
+      spawnBurst(p.mesh.position, p.color, p.isMeteor ? 22 : 12);
+      enemies.forEach(en => { if (!en.dead && en.mesh.position.distanceTo(p.mesh.position) <= p.aoe) damageEnemy(en, p.dmg); });
+      scene.remove(p.mesh); projectiles.splice(i, 1);
+    }
+  }
+}
+
+function updateVFX(dt) {
+  for (let i = vfxParticles.length - 1; i >= 0; i--) {
+    const v = vfxParticles[i]; v.life -= dt; v.mesh.position.addScaledVector(v.vel, dt); v.mesh.scale.multiplyScalar(0.92);
+    if (v.life <= 0) { scene.remove(v.mesh); vfxParticles.splice(i, 1); }
+  }
+}
+</script>
+</body>
+</html>
